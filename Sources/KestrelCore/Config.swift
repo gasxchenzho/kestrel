@@ -27,7 +27,7 @@ public struct KestrelConfig: Codable, Equatable, Sendable {
             profiles: [ProviderProfile(id: demoProfileID, format: .openai, baseURL: "http://localhost", model: "demo")] + starters,
             selectedProfile: demoProfileID,
             mode: .drive,
-            dryRun: true,
+            dryRun: false,
             speechLocale: Locale.preferredLanguages.first ?? "en-US",
             speakReplies: false,
             mouseSpeed: 2400

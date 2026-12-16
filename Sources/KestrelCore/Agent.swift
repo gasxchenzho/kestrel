@@ -225,6 +225,7 @@ public actor AgentSession {
             parts.append("Result of your last commands:\n" + pendingNotes.joined(separator: "\n"))
         }
         for message in pendingUser { parts.append("The person says: \(message)") }
+        if !frame.notes.isEmpty { parts.append("Status: " + frame.notes.joined(separator: " ")) }
         parts.append("Screenshot: \(frame.info.imageWidth) x \(frame.info.imageHeight) pixels.")
         append(ChatTurn(role: .user, text: parts.joined(separator: "\n\n"), imageJPEG: frame.jpeg, toolResults: pendingResults))
         pendingNotes = []

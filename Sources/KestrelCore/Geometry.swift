@@ -44,9 +44,12 @@ public struct FrameInfo: Equatable, Sendable {
 public struct Frame: Sendable {
     public var jpeg: Data
     public var info: FrameInfo
-    public init(jpeg: Data, info: FrameInfo) {
+    /// What the screenshot cannot show: an app still opening, one that just finished.
+    public var notes: [String]
+    public init(jpeg: Data, info: FrameInfo, notes: [String] = []) {
         self.jpeg = jpeg
         self.info = info
+        self.notes = notes
     }
 }
 

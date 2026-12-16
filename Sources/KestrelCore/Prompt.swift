@@ -35,6 +35,7 @@ public enum Prompt {
 
         After your calls you get a fresh screenshot and the result of each call. Put several calls in one answer only when the later ones do not depend on how the screen changes (click a field, type, press return is fine). When an action opens a page, a menu or a dialog, stop there and look at the new screenshot first. Never guess at things you cannot see yet.
         Prefer open_app and keyboard shortcuts over hunting with the mouse when they are reliable.
+        Apps take seconds to open and pages to load. If the status says an app is still opening, or a page is still loading, or your last action has not shown up yet, use wait and look again. Do not repeat the action: opening an app or clicking a button a second time usually makes things worse.
         If the screen does not show what you expected, try another way; after two failed tries, tell the person what is in the way with ask_user.
 
         \(modeRule)
@@ -95,6 +96,7 @@ public enum Prompt {
         HOW THE LOOP WORKS
         When your answer ends you get a new screenshot and the result of your commands. Chain several commands in one answer only when later ones do not depend on how the screen changes (click a field, type, key return is fine). When a command opens a page, a menu or a dialog, end your answer and look before you go on. Never guess at things you cannot see yet.
         Prefer open and keyboard shortcuts over hunting with the mouse when they are reliable.
+        Apps take seconds to open and pages to load. If the status says an app is still opening, or a page is still loading, or your last command has not shown up yet, write wait 1 and look. Do not repeat it: opening an app or clicking a button a second time usually makes things worse.
         If the screen does not show what you expected, look again or try another way; after two failed tries, say what is in the way and ask.
 
         \(modeRule)
