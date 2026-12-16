@@ -180,7 +180,7 @@ final class AgentTests: XCTestCase {
         state = await session.state
         XCTAssertEqual(state, .idle)
         XCTAssertEqual(log.dones, ["Finished after the pause."])
-        XCTAssertTrue(model.requests[1].turns.last!.text.contains("handed control back"))
+        XCTAssertTrue(model.requests[1].turns.last!.text.contains("used the mouse or keyboard themselves"))
     }
 
     func testStopEndsEverything() async {
