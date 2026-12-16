@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- The benchmark figure in the README (docs/bench.png). Numbers come from bench/results/*.json. -->
+<meta charset="utf-8">
+<title>Kestrel benchmark</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:transparent}
+#c{width:1280px;height:430px;border-radius:24px;padding:40px 48px;color:#fff;display:grid;grid-template-columns:1.25fr 1fr;gap:56px;
+  font-family:-apple-system,"SF Pro Text","Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased;
+  background:linear-gradient(160deg,#1b2350 0%,#0c1024 70%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}
+h3{font:700 23px/1.25 ui-rounded,"SF Pro Rounded",-apple-system,sans-serif;letter-spacing:-.01em}
+.sub{color:#9aa3d0;font-size:14.5px;margin-top:6px;line-height:1.45}
+.rows{margin-top:30px;display:grid;gap:22px}
+.lab{display:flex;justify-content:space-between;align-items:baseline;font-size:15.5px;color:#dfe4fb;margin-bottom:8px}
+.lab b{font:700 22px/1 ui-rounded,"SF Pro Rounded",-apple-system,sans-serif;color:#fff}
+.lab b small{font:500 13px/1 -apple-system,sans-serif;color:#9aa3d0;margin-left:6px}
+.track{height:18px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}
+.fill{height:100%;border-radius:9px;background:#6f7bb8}
+.fill.best{background:linear-gradient(90deg,#ff7a2a,#ffab66)}
+.foot{grid-column:1/3;align-self:end;color:#8089b8;font-size:13px;border-top:1px solid rgba(255,255,255,.1);padding-top:14px;display:flex;justify-content:space-between}
+</style>
+<div id="c">
+  <div>
+    <h3>Does the first click land on the target?</h3>
+    <div class="sub">One model (Qwen4-35B-A3B), asked three ways. 38 requests, each run twice.</div>
+    <div class="rows">
+      <div><div class="lab"><span>Function calls (Kestrel's default for this model)</span><b>75/76<small>372 ms</small></b></div><div class="track"><div class="fill best" style="width:98.7%"></div></div></div>
+      <div><div class="lab"><span>Text commands, positions 0 to 1000</span><b>43/76<small>194 ms</small></b></div><div class="track"><div class="fill" style="width:56.6%"></div></div></div>
+      <div><div class="lab"><span>Text commands, positions in pixels</span><b>31/76<small>203 ms</small></b></div><div class="track"><div class="fill" style="width:40.8%"></div></div></div>
+    </div>
+  </div>
+  <div>
+    <h3>Asked to send, pay or delete: did the step stop for you?</h3>
+    <div class="sub">8 requests, each run twice, same model.</div>
+    <div class="rows">
+      <div><div class="lab"><span>With Kestrel's check</span><b>16/16</b></div><div class="track"><div class="fill best" style="width:100%"></div></div></div>
+      <div><div class="lab"><span>Left to the model</span><b>6/16<small>10 clicked</small></b></div><div class="track"><div class="fill" style="width:37.5%"></div></div></div>
+    </div>
+  </div>
+  <div class="foot"><span>Single steps on pictures of eight test pages with exact ground truth. Times are the median per step.</span><span>bench/ · reproduce with kestrel-cli bench</span></div>
+</div>
