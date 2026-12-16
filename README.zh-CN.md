@@ -29,7 +29,7 @@
 Kestrel 是一个开源的 Mac AI 代理。用语音或一行文字告诉它要做什么，它看一眼屏幕，问你选的模型，再用鼠标键盘替你做完；遇到无法撤销的操作会先停下来问你。本项目与 OpenAI 无关联。
 
 <p align="center">
-  <img src="docs/features.zh-CN.png" width="100%" alt="六个理由：一个 Swift 原生应用，零依赖；模型随你选，也能直接用 ChatGPT 套餐而不需要 key；模型还在回答时就开始执行；发送、付款、删除之前由程序把关；默认只演练；仓库自带 46 个用例的基准测试。">
+  <img src="docs/features.zh-CN.png" width="100%" alt="六个理由：一个 Swift 原生应用，零依赖；模型随你选，也能直接用 ChatGPT 套餐而不需要 key；模型还在回答时就开始执行；发送、付款、删除之前由程序把关；你随时可以接管；仓库自带 46 个用例的基准测试。">
 </p>
 
 ## 快速开始
@@ -42,10 +42,10 @@ scripts/bundle.sh release
 open build/Kestrel.app
 ```
 
-<p align="center"><img src="docs/bar.png" width="640" alt="控制条在发送前询问：Yes, go ahead 或 No；下方是 Do it / Show me、Dry run / Live、模型、静音和隐藏。"></p>
+<p align="center"><img src="docs/bar.png" width="640" alt="控制条在发送前询问：Yes, go ahead 或 No；下方是模型、静音、更多和收起。"></p>
 <p align="center"><sub>控制条：⌃⌥Space 或点 Dock 图标呼出，右下角箭头收起，喇叭按钮静音语音回复。</sub></p>
 
-引导窗口会带你打开屏幕录制、辅助功能和（可选的）麦克风。然后按 **⌃⌥Space**，打字或说话。默认是演练：只显示会点哪里，不打开 **Live** 什么都不碰。**连按两次 Esc** 立刻停止。
+引导窗口会带你打开屏幕录制、辅助功能和（可选的）麦克风。然后按 **⌃⌥Space**，打字或说话。你说了它就直接做，遇到发送、付款、删除这类操作会先停下问你。**连按两次 Esc** 立刻停止。想先看看它怎么做？在“···”菜单里打开 **Practice mode**（练习模式）：只显示会点哪里，什么都不点。
 
 在 **Settings → Add a provider…** 里选模型，或者用命令行：
 
@@ -71,7 +71,7 @@ Claude、OpenAI、Gemini、OpenRouter、通义千问、DeepSeek、vLLM、Ollama�
 
 ## 安全
 
-- **默认演练。** 不打开 Live，什么都不点不输。
+- **需要时用练习模式。** 每一次点击都只显示、不执行。
 - **模型绕不过去的关卡。** 点击前读出指针下控件的名字。Send、Delete、Pay、Buy、Submit、发送、删除、支付，以及 ⌘Return、⌘Delete，一律先停；你答一次“好”，只放行一步。
 - **你永远优先。** 两次 Esc 停止；动鼠标或键盘暂停。不往密码框里输入。
 - **离开你 Mac 的只有发给所选模型的截图。** 语音识别在本机，没有任何统计上报，key 存在只有你能读的文件里。
@@ -86,7 +86,7 @@ Claude、OpenAI、Gemini、OpenRouter、通义千问、DeepSeek、vLLM、Ollama�
 
 **控制条不见了？** 点 Dock 里的 Kestrel、按 ⌃⌥Space，或点菜单栏里的小鸟。控制条右下角的箭头（或 Esc）收起它；“···”菜单里的 Show in Dock 可以把它从 Dock 移走。
 
-**现在能用到什么程度？** 早期。代理循环、模型路线和安全关卡有 46 个单元测试，也有在页面图片上跑的基准测试；在真实桌面上的操作测得还很少。先开着演练模式看它怎么做。
+**现在能用到什么程度？** 早期。代理循环、模型路线和安全关卡有 46 个单元测试，也有在页面图片上跑的基准测试；在真实桌面上的操作测得还很少。可以先开练习模式看看它怎么做，用的时候也请看着它。
 
 **该用哪个模型？** 专门为操作屏幕训练过的模型，并且按它训练时的方式提问。先量一量：`build/kestrel-cli calibrate --profile "<profile>"`。
 

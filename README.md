@@ -29,7 +29,7 @@
 Kestrel is an open-source AI agent for the Mac. Tell it what you want, by voice or in a line of text. It looks at the screen, asks the model you chose, and does it with the mouse and keyboard, stopping to ask you before anything that cannot be undone. Not affiliated with OpenAI.
 
 <p align="center">
-  <img src="docs/features.png" width="100%" alt="Six reasons: one native app in Swift with no dependencies; any model, including your ChatGPT plan with no API key; it acts while the model is still writing; a check in code stops before send, pay and delete; it starts in dry run; and a 46-case benchmark ships in the repo.">
+  <img src="docs/features.png" width="100%" alt="Six reasons: one native app in Swift with no dependencies; any model, including your ChatGPT plan with no API key; it acts while the model is still writing; a check in code stops before send, pay and delete; you can take over at any moment; and a 46-case benchmark ships in the repo.">
 </p>
 
 ## Quick start
@@ -42,10 +42,10 @@ scripts/bundle.sh release
 open build/Kestrel.app
 ```
 
-<p align="center"><img src="docs/bar.png" width="640" alt="The control bar asking before a send: Yes, go ahead or No; below it Do it or Show me, Dry run or Live, the model, mute and hide."></p>
+<p align="center"><img src="docs/bar.png" width="640" alt="The control bar asking before a send: Yes, go ahead or No; below it the model, mute, more and hide."></p>
 <p align="center"><sub>The control bar: ⌃⌥Space or the Dock shows it, the chevron hides it, the speaker mutes spoken replies.</sub></p>
 
-A setup window walks you through Screen Recording, Accessibility and (optionally) Microphone. Then press **⌃⌥Space**, type or talk. Kestrel starts in dry run: it shows where it would click and touches nothing until you switch **Live** on. **Esc twice** stops it at once.
+A setup window walks you through Screen Recording, Accessibility and (optionally) Microphone. Then press **⌃⌥Space**, type or talk. Kestrel does what you say right away, and stops to ask before anything that sends, pays or deletes. **Esc twice** stops it at once. Want to watch first? Turn on **Practice mode** in the ··· menu: it shows where it would click and clicks nothing.
 
 Pick a model in **Settings → Add a provider…**, or from the terminal:
 
@@ -71,7 +71,7 @@ Same model, same pages: asked through function calls it hits **75 of 76** target
 
 ## Safety
 
-- **Dry run by default.** Nothing is clicked or typed until you switch Live on.
+- **Practice mode when you want it.** It shows every click without making it.
 - **A check the model cannot talk its way past.** Before a click, Kestrel reads the name of the control under the pointer. Send, Delete, Pay, Buy, Submit (also 发送, 删除, 支付), ⌘Return and ⌘Delete hold the step; your "yes" lets exactly one step through.
 - **You always win.** Esc twice stops; touching the mouse or keyboard pauses. No typing into password fields.
 - **Nothing leaves your Mac except screenshots to the model you chose.** Speech is recognised locally, there is no telemetry, and keys stay in a file only you can read.
@@ -86,7 +86,7 @@ This is software that controls your computer. Do not leave it unattended on anyt
 
 **Where did the bar go?** Click Kestrel in the Dock, press ⌃⌥Space, or use the bird in the menu bar. The chevron on the bar (or Esc) hides it again; "Show in Dock" in the ··· menu takes it out of the Dock.
 
-**How ready is it?** Early. The agent loop, the model routes and the check are covered by 46 unit tests and by the benchmark, which runs on pictures of pages. Driving a real desktop has had little testing. Keep dry run on until you have watched it work.
+**How ready is it?** Early. The agent loop, the model routes and the check are covered by 46 unit tests and by the benchmark, which runs on pictures of pages. Driving a real desktop has had little testing. Try practice mode first and keep an eye on it.
 
 **Which model should I use?** One trained for screen control, asked the way it was trained. Measure first: `build/kestrel-cli calibrate --profile "<profile>"`.
 
