@@ -1,0 +1,305 @@
+import AppKit
+import ApplicationServices
+import AVFoundation
+import KestrelCore
+
+@MainActor
+final class AppController: NSObject, NSApplicationDelegate {
+    private var config = KestrelConfig.load()
+    private let capture = ScreenCapture()
+    private let performer = MacPerformer()
+    private let speech = SpeechInput()
+    private let speaker = Speaker()
+    private let watcher = InputWatcher()
+    private let settings = SettingsWindow()
+    private let onboarding = OnboardingWindow()
+    private let log = RunLog()
+    private var overlay: OverlayController!
+    private var panel: PanelController!
+    private var hotKey: HotKey?
+    private var statusItem: NSStatusItem?
+    private var session: AgentSession?
+    private var sessionProfile: ProviderProfile?
+    private var eventPump: Task<Void, Never>?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        if !FileManager.default.fileExists(atPath: KestrelConfig.fileURL.path) { try? config.save() }
+        overlay = OverlayController()
+        panel = PanelController()
+        performer.overlay = overlay
+        applyConfigToUI()
+
+        let model = panel.model
+        model.onSubmit = { [weak self] in self?.submit($0) }
+        model.onStop = { [weak self] in self?.stop() }
+        model.onResume = { [weak self] in self?.resume() }
+        model.onMic = { [weak self] in self?.toggleMic() }
+        model.onSettings = { [weak self] in self?.showSettings() }
+        model.onNewSession = { [weak self] in self?.newConversation() }
+        model.onChange = { [weak self] in self?.panelChanged() }
+
+        speech.onPartial = { [weak self] in self?.panel.model.heard = $0 }
+        speech.onFinal = { [weak self] text in
+            self?.panel.model.heard = ""
+            self?.submit(text)
+        }
+        speech.onStatus = { [weak self] in self?.panel.model.problem = $0 }
+
+        watcher.isOwnEvent = { [performer] in performer.isOwnEvent($0) }
+        watcher.onTakeover = { [weak self] in self?.personTookOver() }
+        watcher.onDoubleEscape = { [weak self] in self?.stop() }
+        watcher.start()
+
+        hotKey = HotKey { [weak self] in self?.hotKeyPressed() }
+
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        item.button?.image = NSImage(systemSymbolName: "bird", accessibilityDescription: "Kestrel")
+            ?? NSImage(systemSymbolName: "cursorarrow.rays", accessibilityDescription: "Kestrel")
+        let menu = NSMenu()
+        menu.addItem(withTitle: "Show Kestrel  (⌃⌥Space)", action: #selector(menuShow), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "New Conversation", action: #selector(menuNew), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Settings…", action: #selector(menuSettings), keyEquivalent: ",").target = self
+        menu.addItem(withTitle: "Permissions and Setup…", action: #selector(menuSetup), keyEquivalent: "").target = self
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Quit Kestrel", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        item.menu = menu
+        statusItem = item
+
+        onboarding.model.onDone = { [weak self] in self?.finishSetup() }
+        onboarding.model.onChooseModel = { [weak self] in self?.showSettings() }
+        // Shown on the first start, and again whenever a permission is missing (a rebuilt app
+        // that is signed ad hoc loses them).
+        if config.onboarded != true || !CGPreflightScreenCaptureAccess() || !AXIsProcessTrusted() {
+            showSetup()
+        } else {
+            panel.showAndFocus()
+        }
+        log.write(["event": "launch", "screen": CGPreflightScreenCaptureAccess(), "control": AXIsProcessTrusted()])
+    }
+
+    @objc private func menuShow() { panel.showAndFocus() }
+    @objc private func menuNew() { newConversation() }
+    @objc private func menuSettings() { showSettings() }
+    @objc private func menuSetup() { showSetup() }
+
+    private func showSetup() {
+        onboarding.model.profile = config.current?.id ?? "none"
+        onboarding.show()
+    }
+
+    private func finishSetup() {
+        config.onboarded = true
+        try? config.save()
+        onboarding.close()
+        panel.showAndFocus()
+    }
+
+    // MARK: settings
+
+    private func applyConfigToUI() {
+        let model = panel.model
+        model.profiles = config.profiles.map(\.id)
+        model.profile = config.current?.id ?? ""
+        model.mode = config.mode
+        model.dryRun = config.dryRun
+        performer.dryRun = config.dryRun
+        performer.speed = config.mouseSpeed
+    }
+
+    private func panelChanged() {
+        let model = panel.model
+        let profileChanged = model.profile != config.selectedProfile
+        config.selectedProfile = model.profile
+        config.mode = model.mode
+        config.dryRun = model.dryRun
+        performer.dryRun = config.dryRun
+        try? config.save()
+        if profileChanged {
+            newConversation()
+        } else {
+            let mode = config.mode
+            Task { await session?.setMode(mode) }
+        }
+        overlay.setActive(model.state == .running, live: !config.dryRun)
+    }
+
+    private func showSettings() {
+        settings.show(config: config) { [weak self] newConfig in
+            guard let self else { return }
+            let modelChanged = newConfig.current != self.config.current
+            self.config = newConfig
+            self.applyConfigToUI()
+            self.onboarding.model.profile = newConfig.current?.id ?? "none"
+            if modelChanged { self.newConversation() }
+        }
+    }
+
+    // MARK: session
+
+    private func newConversation() {
+        let old = session
+        session = nil
+        sessionProfile = nil
+        Task { await old?.stop() }
+        panel.model.caption = ""
+        panel.model.problem = ""
+        panel.model.activity = ""
+        panel.model.state = .idle
+        overlay.clearAnnotations()
+        overlay.setActive(false, live: !config.dryRun)
+        overlay.setPaused(false)
+        refitSoon()
+    }
+
+    private func ensureSession() async throws -> AgentSession {
+        guard let profile = config.current else { throw ModelError.missingKey("(no profile)") }
+        if let session, sessionProfile == profile {
+            try await startCapture(profile)
+            return session
+        }
+        let client: ModelClient
+        if profile.id == KestrelConfig.demoProfileID {
+            client = ScriptedModelClient(answers: [
+                "say Demo: no model is being called.\nmove 640 400\ncircle 640 400 Kestrel is pointing here\nwait 1\n",
+                "move 300 200\nwait 1\n",
+                "clear\ndone That was the demo.\n",
+            ], chunkSize: 6, chunkDelay: .milliseconds(25))
+        } else {
+            client = try ModelClients.make(for: profile)
+        }
+        try await startCapture(profile)
+        let (events, continuation) = AsyncStream<AgentEvent>.makeStream()
+        let newSession = AgentSession(model: client, screen: capture, performer: performer, inspector: performer,
+                                      config: AgentConfig(convention: profile.coords, dialect: profile.usesTools ? .tools : .lines, mode: config.mode)) { event in
+            continuation.yield(event)
+        }
+        eventPump?.cancel()
+        eventPump = Task { [weak self] in
+            for await event in events { self?.handle(event) }
+        }
+        session = newSession
+        sessionProfile = profile
+        return newSession
+    }
+
+    private func startCapture(_ profile: ProviderProfile) async throws {
+        do {
+            try await capture.start(maxEdge: profile.maxImageEdge)
+        } catch CaptureError.notPermitted {
+            CGRequestScreenCaptureAccess()
+            throw CaptureError.notPermitted
+        }
+    }
+
+    private func submit(_ text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        panel.model.problem = ""
+        // The agent types into whatever has the keyboard: it must not be our own bar.
+        panel.releaseKeyboard()
+        speaker.stop()
+        log.write(["event": "person", "text": trimmed])
+        Task {
+            do {
+                let session = try await ensureSession()
+                await session.submit(trimmed)
+            } catch {
+                panel.model.problem = error.localizedDescription
+                refitSoon()
+            }
+        }
+    }
+
+    private func stop() {
+        speaker.stop()
+        Task { await session?.stop() }
+    }
+
+    private func resume() {
+        panel.releaseKeyboard()
+        Task { await session?.resume() }
+    }
+
+    private func personTookOver() {
+        // In dry run nothing is being controlled, so the person's own input is no conflict.
+        guard panel.model.state == .running, !config.dryRun else { return }
+        Task { await session?.pause() }
+    }
+
+    private func hotKeyPressed() {
+        if panel.isVisible, panel.hasKeyboard {
+            panel.releaseKeyboard()
+            return
+        }
+        if panel.model.state == .running, !config.dryRun {
+            Task { await session?.pause() }
+        }
+        panel.showAndFocus()
+    }
+
+    private func toggleMic() {
+        if speech.isRunning {
+            panel.model.listening = false
+            panel.model.heard = ""
+            Task { await speech.stop() }
+            return
+        }
+        panel.model.listening = true
+        let locale = config.speechLocale
+        Task {
+            do {
+                try await speech.start(localeID: locale)
+                panel.model.problem = ""
+            } catch {
+                panel.model.listening = false
+                panel.model.problem = error.localizedDescription
+            }
+            refitSoon()
+        }
+    }
+
+    // MARK: events from the agent
+
+    private func handle(_ event: AgentEvent) {
+        let model = panel.model
+        switch event {
+        case .state(let state):
+            model.state = state
+            overlay.setActive(state == .running, live: !config.dryRun)
+            overlay.setPaused(state == .paused)
+            if state != .running { model.activity = "" }
+            if state == .idle || state == .paused { overlay.hideMarker() }
+            log.write(["event": "state", "state": String(describing: state)])
+        case .modelText:
+            return
+        case .actionStarted(let action):
+            model.activity = action.line
+        case .actionFinished(let action, let error):
+            log.write(["event": "command", "line": action.line, "error": error ?? "", "dryRun": config.dryRun])
+        case .say(let text):
+            model.caption = text
+            if config.speakReplies { speaker.say(text, localeID: config.speechLocale) }
+            log.write(["event": "say", "text": text])
+        case .ask(let text), .confirm(let text):
+            model.caption = text
+            if config.speakReplies { speaker.say(text, localeID: config.speechLocale) }
+            log.write(["event": "question", "text": text])
+        case .done(let text):
+            if !text.isEmpty { model.caption = text }
+            log.write(["event": "done", "text": text])
+        case .error(let text):
+            model.problem = text
+            log.write(["event": "error", "text": text])
+        case .timing(let timing):
+            log.write(["event": "timing", "step": timing.step, "frameMs": timing.frameMs,
+                       "firstTokenMs": timing.firstTokenMs ?? -1, "firstActionMs": timing.firstActionMs ?? -1,
+                       "totalMs": timing.totalMs, "commands": timing.commands,
+                       "inputTokens": timing.inputTokens, "outputTokens": timing.outputTokens])
+        }
+        refitSoon()
+    }
+
+    private func refitSoon() {
+        DispatchQueue.main.async { [weak self] in self?.panel.refit() }
+    }
+}

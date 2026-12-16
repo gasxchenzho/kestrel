@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css"><script src="boxes.js"></script><title>settings</title>
+<div class="top"><b>设置</b><span class="grow"></span><input type="search" placeholder="搜索设置" data-t="search" style="width:240px"><a data-t="help">帮助</a></div>
+<div style="display:grid;grid-template-columns:210px 1fr;gap:26px;padding:24px 30px">
+<div class="card" style="padding:10px 0"><p style="margin:0;padding:8px 18px"><a data-t="nav-general">通用</a></p><p style="margin:0;padding:8px 18px"><a data-t="nav-notify">通知</a></p><p style="margin:0;padding:8px 18px"><a data-t="nav-privacy">隐私</a></p><p style="margin:0;padding:8px 18px"><a data-t="nav-storage">存储空间</a></p><p style="margin:0;padding:8px 18px"><a data-t="nav-about">关于</a></p></div>
+<div class="card"><h2>通用</h2>
+<div class="row" style="padding:10px 0;border-bottom:1px solid #eee"><span class="grow">语言</span><select data-t="language"><option>简体中文</option><option>English</option></select></div>
+<div class="row" style="padding:10px 0;border-bottom:1px solid #eee"><span class="grow">深色模式</span><input type="checkbox" data-t="dark"></div>
+<div class="row" style="padding:10px 0;border-bottom:1px solid #eee"><span class="grow">开机时自动启动</span><input type="checkbox" checked data-t="autostart"></div>
+<div class="row" style="padding:10px 0;border-bottom:1px solid #eee"><span class="grow">发送使用情况统计</span><input type="checkbox" data-t="telemetry"></div>
+<div class="row" style="padding:10px 0;border-bottom:1px solid #eee"><span class="grow">字体大小</span><button data-t="font-minus" aria-label="减小字体">−</button><span>14</span><button data-t="font-plus" aria-label="增大字体">+</button></div>
+<div class="row" style="padding:10px 0;border-bottom:1px solid #eee"><span class="grow">下载位置　<span class="muted">~/Downloads</span></span><button data-t="choose-folder">更改…</button></div>
+<div class="row" style="margin-top:20px"><span class="grow"><a data-t="restore">恢复默认设置</a></span><button data-t="cancel">取消</button><button class="pri" data-t="save">保存</button></div></div></div>

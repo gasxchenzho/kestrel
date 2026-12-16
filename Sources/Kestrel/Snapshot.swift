@@ -1,0 +1,112 @@
+import AppKit
+import KestrelCore
+import SwiftUI
+
+/// `Kestrel --snapshot <folder>` draws the control bar and the overlay into PNG files
+/// without showing anything on screen. Used to check the interface after a change.
+@MainActor
+enum Snapshot {
+    static func run(folder: String) {
+        _ = NSApplication.shared
+        let directory = URL(fileURLWithPath: folder, isDirectory: true)
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+
+        func panel(_ name: String, _ configure: (PanelModel) -> Void) {
+            let model = PanelModel()
+            model.profiles = ["vLLM: qwen4-35b-a3b", "Claude (Anthropic): claude-opus-5-5"]
+            model.profile = "vLLM: qwen4-35b-a3b"
+            configure(model)
+            let hosting = NSHostingView(rootView: PanelView(model: model).padding(12).background(Color(white: 0.35)))
+            let size = hosting.fittingSize
+            let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: .borderless, backing: .buffered, defer: false)
+            window.contentView = hosting
+            hosting.frame = NSRect(origin: .zero, size: size)
+            hosting.layoutSubtreeIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+            write(hosting, to: directory.appendingPathComponent(name))
+        }
+
+        panel("panel-idle.png") { _ in }
+        panel("panel-running.png") {
+            $0.state = .running
+            $0.dryRun = false
+            $0.activity = "click 617 356"
+            $0.caption = "正在打开 Safari…"
+        }
+        panel("panel-waiting.png") {
+            $0.state = .waiting("要把这封邮件发给 Pat 吗？")
+            $0.caption = "要把这封邮件发给 Pat 吗？"
+        }
+        panel("panel-paused.png") {
+            $0.state = .paused
+            $0.dryRun = false
+            $0.problem = "Screen Recording is not allowed for Kestrel."
+        }
+
+        let setup = OnboardingModel()
+        setup.profile = "vLLM: qwen4-35b-a3b"
+        let setupView = NSHostingView(rootView: OnboardingView(model: setup).background(Color(nsColor: .windowBackgroundColor)))
+        setupView.frame = NSRect(origin: .zero, size: setupView.fittingSize)
+        let setupWindow = NSWindow(contentRect: setupView.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        setupWindow.contentView = setupView
+        setupView.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+        write(setupView, to: directory.appendingPathComponent("onboarding.png"))
+
+        // The whole picture: a page, the overlay and the control bar asking before a send.
+        // `--snapshot <folder> <page.png> <x> <y>` puts the pointer on that spot of the page.
+        let extra = CommandLine.arguments
+        if extra.count >= 6, let page = NSImage(contentsOfFile: extra[3]), let x = Double(extra[4]), let y = Double(extra[5]) {
+            let size = NSSize(width: 1280, height: 800)
+            let scene = NSView(frame: NSRect(origin: .zero, size: size))
+            let picture = NSImageView(frame: scene.bounds)
+            picture.image = page
+            picture.imageScaling = .scaleAxesIndependently
+            scene.addSubview(picture)
+            let layer = OverlayView(frame: scene.bounds)
+            layer.active = true
+            layer.live = true
+            layer.marker = CGPoint(x: x, y: y)
+            layer.pulses = [(CGPoint(x: x, y: y), Date().addingTimeInterval(-0.25))]
+            scene.addSubview(layer)
+            let model = PanelModel()
+            model.profiles = ["vLLM: qwen4-35b-a3b"]
+            model.profile = "vLLM: qwen4-35b-a3b"
+            model.dryRun = false
+            model.state = .waiting("About to click “Send”. Go ahead?")
+            model.caption = "About to click “Send”. Go ahead?"
+            let bar = NSHostingView(rootView: PanelView(model: model).background(RoundedRectangle(cornerRadius: 16).fill(Color(nsColor: .windowBackgroundColor)))
+                .shadow(color: .black.opacity(0.3), radius: 18, y: 6).padding(30))
+            let barSize = bar.fittingSize
+            bar.frame = NSRect(x: (size.width - barSize.width) / 2, y: 20, width: barSize.width, height: barSize.height)
+            scene.addSubview(bar)
+            let window = NSWindow(contentRect: scene.frame, styleMask: .borderless, backing: .buffered, defer: false)
+            window.contentView = scene
+            scene.layoutSubtreeIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+            write(scene, to: directory.appendingPathComponent("hero.png"))
+        }
+
+        let overlay = OverlayView(frame: NSRect(x: 0, y: 0, width: 900, height: 520))
+        overlay.active = true
+        overlay.live = true
+        overlay.marker = CGPoint(x: 420, y: 260)
+        overlay.annotations = [
+            Annotation(kind: .circle, point: CGPoint(x: 250, y: 180), label: "点这里"),
+            Annotation(kind: .arrow, point: CGPoint(x: 700, y: 380), label: "Settings"),
+        ]
+        overlay.pulses = [(CGPoint(x: 420, y: 260), Date().addingTimeInterval(-0.2))]
+        let backdrop = NSView(frame: overlay.frame)
+        backdrop.wantsLayer = true
+        backdrop.layer?.backgroundColor = NSColor(white: 0.92, alpha: 1).cgColor
+        backdrop.addSubview(overlay)
+        write(backdrop, to: directory.appendingPathComponent("overlay.png"))
+        print("wrote snapshots to \(directory.path)")
+    }
+
+    private static func write(_ view: NSView, to url: URL) {
+        guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+        view.cacheDisplay(in: view.bounds, to: rep)
+        try? rep.representation(using: .png, properties: [:])?.write(to: url)
+    }
+}

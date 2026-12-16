@@ -1,0 +1,11 @@
+*{box-sizing:border-box}body{font:14px -apple-system,"Helvetica Neue","PingFang SC",sans-serif;margin:0;background:#f5f6f8;color:#1d2129}
+a{color:#2f5fd0;text-decoration:none;cursor:pointer}button,select,input,textarea{font:inherit}
+.top{background:#fff;border-bottom:1px solid #dfe2e7;padding:10px 24px;display:flex;align-items:center;gap:22px}
+.top b{font-size:16px}.grow{flex:1}
+button{border:1px solid #c4c9d2;background:#fff;border-radius:6px;padding:6px 14px;cursor:pointer}
+.pri{background:#2f6fed;border-color:#2f6fed;color:#fff}.red{background:#d92d20;border-color:#d92d20;color:#fff}.green{background:#1f883d;border-color:#1f883d;color:#fff}
+.card{background:#fff;border:1px solid #dfe2e7;border-radius:10px;padding:22px}
+input[type=text],input[type=search],textarea,select{border:1px solid #c4c9d2;border-radius:6px;padding:7px 9px;background:#fff}
+label.f{display:block;color:#667;font-size:12px;margin:12px 0 4px}h1{font-size:26px;margin:0 0 6px}h2{font-size:17px;margin:0 0 8px}p{line-height:1.55;color:#444}
+.row{display:flex;gap:10px;align-items:center}.muted{color:#778}.tabs{display:flex;gap:18px;border-bottom:1px solid #dfe2e7}.tabs a{padding:8px 2px;color:#444}.tabs a.on{border-bottom:2px solid #e8590c;color:#111;font-weight:600}
+table{border-collapse:collapse;width:100%}td,th{padding:9px 10px;border-bottom:1px solid #e6e8ec;text-align:left}th{color:#667;font-weight:500;font-size:12px}
