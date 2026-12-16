@@ -42,6 +42,9 @@ scripts/bundle.sh release
 open build/Kestrel.app
 ```
 
+<p align="center"><img src="docs/bar.png" width="640" alt="控制条在发送前询问：Yes, go ahead 或 No；下方是 Do it / Show me、Dry run / Live、模型、静音和隐藏。"></p>
+<p align="center"><sub>控制条：⌃⌥Space 或点 Dock 图标呼出，右下角箭头收起，喇叭按钮静音语音回复。</sub></p>
+
 引导窗口会带你打开屏幕录制、辅助功能和（可选的）麦克风。然后按 **⌃⌥Space**，打字或说话。默认是演练：只显示会点哪里，不打开 **Live** 什么都不碰。**连按两次 Esc** 立刻停止。
 
 在 **Settings → Add a provider…** 里选模型，或者用命令行：
@@ -81,7 +84,7 @@ Claude、OpenAI、Gemini、OpenRouter、通义千问、DeepSeek、vLLM、Ollama�
 
 **辅助功能的开关已经打开了，Kestrel 还是说没有权限。** macOS 把开关绑定在应用的签名上。`scripts/bundle.sh` 在钥匙串里找到代码签名身份时会用它签名，这样重新构建后权限还在；临时签名的话每次重新构建都要重新授权。Kestrel 发现自己是新构建时会清掉旧条目，引导窗口里还有 **Start over** 按钮处理剩下的情况。
 
-**打开 Kestrel 之后什么都没出现。** 它没有 Dock 图标。按 ⌃⌥Space，点菜单栏里的小鸟，或者再打开一次应用：控制条（或引导窗口）会回到最前面。
+**控制条不见了？** 点 Dock 里的 Kestrel、按 ⌃⌥Space，或点菜单栏里的小鸟。控制条右下角的箭头（或 Esc）收起它；“···”菜单里的 Show in Dock 可以把它从 Dock 移走。
 
 **现在能用到什么程度？** 早期。代理循环、模型路线和安全关卡有 46 个单元测试，也有在页面图片上跑的基准测试；在真实桌面上的操作测得还很少。先开着演练模式看它怎么做。
 

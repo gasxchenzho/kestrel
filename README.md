@@ -42,6 +42,9 @@ scripts/bundle.sh release
 open build/Kestrel.app
 ```
 
+<p align="center"><img src="docs/bar.png" width="640" alt="The control bar asking before a send: Yes, go ahead or No; below it Do it or Show me, Dry run or Live, the model, mute and hide."></p>
+<p align="center"><sub>The control bar: ⌃⌥Space or the Dock shows it, the chevron hides it, the speaker mutes spoken replies.</sub></p>
+
 A setup window walks you through Screen Recording, Accessibility and (optionally) Microphone. Then press **⌃⌥Space**, type or talk. Kestrel starts in dry run: it shows where it would click and touches nothing until you switch **Live** on. **Esc twice** stops it at once.
 
 Pick a model in **Settings → Add a provider…**, or from the terminal:
@@ -81,7 +84,7 @@ This is software that controls your computer. Do not leave it unattended on anyt
 
 **I switched Accessibility on and Kestrel still says it is off.** macOS ties the switch to the app's signature. `scripts/bundle.sh` signs with a code-signing identity from your keychain when it finds one, and then the permission survives rebuilds; signed ad hoc, every rebuild needs it again. Kestrel clears its own stale entries when it notices a new build, and the setup window has a **Start over** button for the rest.
 
-**I opened Kestrel and nothing happened.** It has no Dock icon. Press ⌃⌥Space, use the bird in the menu bar, or open the app again: that brings the control bar (or the setup window) to the front.
+**Where did the bar go?** Click Kestrel in the Dock, press ⌃⌥Space, or use the bird in the menu bar. The chevron on the bar (or Esc) hides it again; "Show in Dock" in the ··· menu takes it out of the Dock.
 
 **How ready is it?** Early. The agent loop, the model routes and the check are covered by 46 unit tests and by the benchmark, which runs on pictures of pages. Driving a real desktop has had little testing. Keep dry run on until you have watched it work.
 
