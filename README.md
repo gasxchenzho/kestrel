@@ -176,18 +176,16 @@ This is software that controls your computer. Do not leave it unattended on anyt
 ## How it works
 
 ```mermaid
-flowchart LR
-    you([You: voice or text]) --> loop
-    subgraph loop [Agent loop]
-        shot[Screenshot] --> model[Model, streaming]
-        model --> parse[Commands as they arrive]
-        parse --> check{Send / pay / delete?}
-        check -- no --> act[Mouse and keyboard]
-        act --> settle[Wait for the screen to settle]
-        settle --> shot
-    end
+flowchart TD
+    you([You: voice or text]) --> shot[Take a screenshot]
+    shot --> model[Model answers, streaming]
+    model --> parse[Commands run as they arrive]
+    parse --> check{Send, pay or delete?}
+    check -- no --> act[Mouse and keyboard]
     check -- yes --> ask([Ask you first])
     ask -- "yes: one step" --> act
+    act --> settle[Wait for the screen to settle]
+    settle --> shot
 ```
 
 - `Sources/KestrelCore`: everything that does not touch the screen. The command language, both ways of asking a model, stream parsing, the model routes, the agent loop, the check. Unit tested.
