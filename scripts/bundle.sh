@@ -1,10 +1,13 @@
 #!/bin/bash
 # Builds Kestrel.app into ./build. Usage: scripts/bundle.sh [debug|release]
 #
-# Signing: ad-hoc by default. macOS ties the Screen Recording / Accessibility / Microphone
-# permissions of an ad-hoc signed app to the exact build, so they must be granted again
-# after every rebuild. Set KESTREL_SIGN_IDENTITY to a code-signing identity from your
-# keychain (see: security find-identity -v -p codesigning) to keep them across rebuilds.
+# Signing: macOS ties the Screen Recording / Accessibility / Microphone permissions of an app
+# to its signature. Signed ad hoc, that is the exact build: every rebuild loses them, and the
+# switches in System Settings stay on without applying. So this script signs with a
+# code-signing identity from your keychain when it finds one (any free Apple ID in Xcode gives
+# you an "Apple Development" one), and falls back to ad hoc.
+#   KESTREL_SIGN_IDENTITY="<name or hash>"   use this identity (security find-identity -v -p codesigning)
+#   KESTREL_SIGN_IDENTITY=-                  sign ad hoc
 set -euo pipefail
 cd "$(dirname "$0")/.."
 CONFIG="${1:-release}"
@@ -43,5 +46,13 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </dict>
 </plist>
 PLIST
-codesign --force --sign "${KESTREL_SIGN_IDENTITY:--}" --identifier local.kestrel.app "$APP"
-echo "Built $APP ($CONFIG), signed with: ${KESTREL_SIGN_IDENTITY:-ad-hoc}"
+IDENTITY="${KESTREL_SIGN_IDENTITY:-}"
+if [ -z "$IDENTITY" ]; then
+  IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null | awk '/Apple Development|Developer ID Application/ {print $2; exit}')"
+fi
+if [ -n "$IDENTITY" ] && [ "$IDENTITY" != "-" ] && codesign --force --sign "$IDENTITY" --identifier local.kestrel.app "$APP" 2>/dev/null; then
+  echo "Built $APP ($CONFIG), signed with a code-signing identity: permissions survive rebuilds."
+else
+  codesign --force --sign - --identifier local.kestrel.app "$APP"
+  echo "Built $APP ($CONFIG), signed ad hoc: macOS asks for the permissions again after every rebuild."
+fi
