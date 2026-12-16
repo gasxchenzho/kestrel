@@ -14,7 +14,7 @@ shot() {  # url, output, width, height, scale
 }
 shot "file://$PWD/art-banner.html" "$PWD/banner.png" 1280 400 1.5
 shot "file://$PWD/art-banner.html?social" "$PWD/social.png" 1280 640 1
-shot "file://$PWD/art-bench.html" "$PWD/bench.png" 1280 430 1.5
+shot "file://$PWD/art-bench.html" "$PWD/bench.png" 1040 412 2
 # The demo: one picture every 1/10 s of its 12.4 s loop, six at a time.
 FPS=10; FRAMES=124
 for i in $(seq 0 $((FRAMES - 1))); do
