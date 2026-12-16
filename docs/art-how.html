@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- "How it works" in the README (docs/how.png, and docs/how.zh-CN.png with ?zh). -->
+<meta charset="utf-8">
+<title>How Kestrel works</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:transparent}
+#h{position:relative;width:1040px;height:318px;border-radius:24px;padding:30px 34px;color:#fff;overflow:hidden;
+  font-family:-apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased;
+  background:linear-gradient(160deg,#1b2350 0%,#0c1024 72%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}
+#row{display:grid;grid-template-columns:repeat(5,1fr);gap:30px;position:relative}
+.n{position:relative;height:150px;border-radius:16px;padding:16px 15px;background:rgba(255,255,255,.055);box-shadow:inset 0 0 0 1px rgba(255,255,255,.11)}
+.n.hot{background:rgba(255,138,56,.13);box-shadow:inset 0 0 0 1.5px rgba(255,138,56,.6)}
+.k{font:700 12px/1 ui-monospace,"SF Mono",Menlo,monospace;color:#ff9a52;letter-spacing:.06em}
+h4{font:700 17.5px/1.2 ui-rounded,"SF Pro Rounded",-apple-system,"PingFang SC",sans-serif;margin-top:10px}
+p{font-size:13.5px;line-height:1.42;color:#b4bce4;margin-top:6px}
+.n:not(:last-child):after{content:"";position:absolute;right:-24px;top:68px;width:18px;height:14px;
+  background:#ff8a38;clip-path:polygon(0 38%,58% 38%,58% 0,100% 50%,58% 100%,58% 62%,0 62%)}
+#loop{position:absolute;left:34px;right:34px;top:180px;height:74px}
+#loop svg{width:100%;height:100%;overflow:visible}
+#cap{position:absolute;left:0;right:0;bottom:26px;text-align:center;font-size:14.5px;color:#c9cfec}
+#cap b{color:#ffb37a;font-weight:600}
+</style>
+<div id="h">
+  <div id="row">
+    <div class="n"><div class="k">01</div><h4 data-zh="你说一句话">You say it</h4><p data-zh="语音，或一行文字。语音在本机转成文字。">By voice or in a line of text. Speech becomes text on your Mac.</p></div>
+    <div class="n"><div class="k">02</div><h4 data-zh="它看屏幕">Kestrel looks</h4><p data-zh="截一张图，只发给你选的那个模型。">One screenshot, sent only to the model you chose.</p></div>
+    <div class="n"><div class="k">03</div><h4 data-zh="模型作答">The model answers</h4><p data-zh="流式返回指令，一条到了就执行一条。">It streams commands, and each one runs as it arrives.</p></div>
+    <div class="n hot"><div class="k">04</div><h4 data-zh="程序把关">The check</h4><p data-zh="要发送、付款、删除？这一步停下，先问你。">Send, pay or delete? The step stops and asks you.</p></div>
+    <div class="n"><div class="k">05</div><h4 data-zh="动手">It acts</h4><p data-zh="移动鼠标、点击、输入，然后等画面稳定。">Mouse and keyboard, then it waits for the screen to settle.</p></div>
+  </div>
+  <div id="loop"><svg viewBox="0 0 972 74" preserveAspectRatio="none">
+    <path d="M884 0 V34 Q884 46 872 46 H298 Q286 46 286 34 V10" fill="none" stroke="#ff8a38" stroke-width="2" stroke-dasharray="5 6" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+    <path d="M279 14 L286 2 L293 14 Z" fill="#ff8a38"/></svg></div>
+  <div id="cap" data-zh="然后再看一眼屏幕，直到做完，或者需要你决定。<b>连按两次 Esc 立即停止。</b>">Then it looks again, until the job is done or it needs you. <b>Esc twice stops it at once.</b></div>
+</div>
+<script>
+if (location.search.includes("zh")) document.querySelectorAll("[data-zh]").forEach(e => { e.innerHTML = e.dataset.zh; });
+</script>

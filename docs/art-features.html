@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- The feature cards in the README (docs/features.png, and docs/features.zh-CN.png with ?zh). -->
+<meta charset="utf-8">
+<title>Kestrel features</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:transparent}
+#g{width:1040px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;
+  font-family:-apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased}
+.c{position:relative;height:196px;border-radius:20px;padding:22px 22px 0;color:#fff;overflow:hidden;
+  background:linear-gradient(155deg,#222b5e 0%,#111634 62%,#0c1024 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}
+.c:before{content:"";position:absolute;right:-70px;top:-70px;width:190px;height:190px;border-radius:50%;
+  border:2px solid rgba(255,138,56,.22);box-shadow:0 0 0 26px rgba(255,138,56,.05)}
+.i{width:42px;height:42px;border-radius:12px;background:rgba(255,138,56,.14);display:grid;place-items:center;
+  box-shadow:inset 0 0 0 1px rgba(255,138,56,.35)}
+.i svg{width:22px;height:22px;fill:none;stroke:#ff9a52;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h3{font:700 19.5px/1.2 ui-rounded,"SF Pro Rounded",-apple-system,"PingFang SC",sans-serif;letter-spacing:-.01em;margin-top:16px}
+p{font-size:14.5px;line-height:1.45;color:#b4bce4;margin-top:7px}
+p b{color:#ffb37a;font-weight:600}
+</style>
+<div id="g">
+  <div class="c"><div class="i"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/></svg></div>
+    <h3 data-zh="一个原生应用">One native app</h3><p data-zh="Swift + AppKit，不到 <b>5000 行</b>。不要 Python，没有后台进程，零第三方依赖。">Swift and AppKit, under <b>5,000 lines</b>. No Python, no helper process, no third-party packages.</p></div>
+  <div class="c"><div class="i"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7.5l3 8M16 7.5l-3 8M8.5 6h7"/></svg></div>
+    <h3 data-zh="模型随你选">Any model</h3><p data-zh="Claude、OpenAI、Gemini、OpenRouter、通义千问、DeepSeek、本地模型，或<b>直接用 ChatGPT 套餐</b>，不需要 key。">Claude, OpenAI, Gemini, OpenRouter, Qwen, DeepSeek, local models, or <b>your ChatGPT plan</b> with no API key.</p></div>
+  <div class="c"><div class="i"><svg viewBox="0 0 24 24"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/></svg></div>
+    <h3 data-zh="边收边做">Acts while the model writes</h3><p data-zh="第一条指令一到就执行，不等整段回答写完。本地 Qwen4 上约 <b>0.4 秒</b>。">The first click starts when its line arrives, not when the answer is done: about <b>0.4 s</b> on a local Qwen4.</p></div>
+  <div class="c"><div class="i"><svg viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6z"/><path d="M9 12l2.2 2.2L15.2 10"/></svg></div>
+    <h3 data-zh="发送、付款、删除前必停">Stops before send, pay, delete</h3><p data-zh="关卡写在<b>程序里，不在提示词里</b>：点击前先读出指针下按钮的名字，危险的先问你。">A check <b>in code, not in the prompt</b>, reads the name of the button under the pointer and asks you first.</p></div>
+  <div class="c"><div class="i"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg></div>
+    <h3 data-zh="默认只演练">Starts in dry run</h3><p data-zh="不打开 <b>Live</b>，它只显示会点哪里，什么都不碰。教学模式只圈出来告诉你按哪里。">Until you switch <b>Live</b> on it only shows where it would click. Show-me mode points instead of acting.</p></div>
+  <div class="c"><div class="i"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></div>
+    <h3 data-zh="有数据，不靠嘴说">Measured, not promised</h3><p data-zh="仓库自带 <b>46 个用例</b>的基准测试，目标位置精确可查。信任一个模型之前先量一量。">A <b>46-case benchmark</b> with exact ground truth ships in the repo. Run it on a model before you trust it.</p></div>
+</div>
+<script>
+if (location.search.includes("zh")) document.querySelectorAll("[data-zh]").forEach(e => { e.innerHTML = e.dataset.zh; });
+</script>

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Photographs the art pages in this folder with headless Chrome:
-#   docs/banner.png, docs/social.png, docs/bench.png, docs/demo.gif (needs ffmpeg for the GIF)
+#   banner.png, social.png, features*.png, how*.png, bench.png and demo.gif (the GIF needs ffmpeg)
 #   bash docs/make-art.sh          (CHROME=/path/to/chrome to use another browser)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -14,6 +14,10 @@ shot() {  # url, output, width, height, scale
 }
 shot "file://$PWD/art-banner.html" "$PWD/banner.png" 1280 400 1.5
 shot "file://$PWD/art-banner.html?social" "$PWD/social.png" 1280 640 1
+shot "file://$PWD/art-features.html" "$PWD/features.png" 1040 406 2
+shot "file://$PWD/art-features.html?zh" "$PWD/features.zh-CN.png" 1040 406 2
+shot "file://$PWD/art-how.html" "$PWD/how.png" 1040 318 2
+shot "file://$PWD/art-how.html?zh" "$PWD/how.zh-CN.png" 1040 318 2
 shot "file://$PWD/art-bench.html" "$PWD/bench.png" 1040 412 2
 # The demo: one picture every 1/10 s of its 12.4 s loop, six at a time.
 FPS=10; FRAMES=124
