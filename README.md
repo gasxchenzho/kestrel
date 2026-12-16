@@ -1,43 +1,56 @@
 <p align="center">
-  <img src="docs/icon.png" width="128" alt="Kestrel icon">
-</p>
-
-<h1 align="center">Kestrel</h1>
-
-<p align="center">
-  <b>Tell your Mac what to do. It looks at the screen and does it, with the model you choose.</b><br>
-  A small native macOS screen agent: voice or text in, mouse and keyboard out.
+  <img src="docs/banner.png" width="100%" alt="Kestrel: say it, your Mac does it. The open-source screen agent for macOS that works with any model.">
 </p>
 
 <p align="center">
-  <img alt="macOS 26+" src="https://img.shields.io/badge/macOS-26%2B-1f2a4d">
-  <img alt="Swift 6.2" src="https://img.shields.io/badge/Swift-6.2-f05138">
-  <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-0-2ea44f">
-  <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue">
+  <b>The best open-source alternative to OpenAI Skydive.</b><br>
+  Say it, and your Mac does it: a native voice and screen agent for macOS that works with any model.
 </p>
 
 <p align="center">
-  <a href="README.zh-CN.md">中文说明</a>
+  <a href="https://github.com/gasxchenzho/kestrel/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/gasxchenzho/kestrel?style=flat&color=ff8a38&labelColor=141a3c"></a>
+  <img alt="macOS 26 or later" src="https://img.shields.io/badge/macOS-26%2B-ff8a38?style=flat&labelColor=141a3c&logo=apple&logoColor=white">
+  <img alt="Swift 6.2" src="https://img.shields.io/badge/Swift-6.2-ff8a38?style=flat&labelColor=141a3c&logo=swift&logoColor=white">
+  <img alt="No third-party dependencies" src="https://img.shields.io/badge/dependencies-0-ff8a38?style=flat&labelColor=141a3c">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-ff8a38?style=flat&labelColor=141a3c"></a>
 </p>
 
 <p align="center">
-  <img src="docs/hero.png" width="820" alt="Kestrel stops before clicking Send and asks first">
+  <a href="#quick-start"><b>Quick start</b></a> &nbsp;·&nbsp;
+  <a href="#models">Models</a> &nbsp;·&nbsp;
+  <a href="#benchmark">Benchmark</a> &nbsp;·&nbsp;
+  <a href="#safety">Safety</a> &nbsp;·&nbsp;
+  <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
+  <a href="README.zh-CN.md">中文</a>
 </p>
-<p align="center"><sub>Kestrel's own overlay and control bar, drawn over one of the benchmark pages: the model wanted to click <i>Send</i>, so Kestrel stopped and asked.</sub></p>
 
-## What it is
+<p align="center">
+  <img src="docs/demo.gif" width="860" alt="Kestrel at work: asked to reply to an email and send it, it clicks the reply box, types the answer, then stops at the Send button and asks before clicking.">
+</p>
+<p align="center"><sub>An example with made-up data, drawn in HTML. You ask; Kestrel clicks and types as the model's answer streams in, and stops at <i>Send</i> until you say yes.</sub></p>
 
-Kestrel takes a sentence ("open the March invoice and download it"), sends the model a screenshot, and carries out what the model answers: move, click, type, scroll, press keys. Then it looks again, until the job is done or it needs you.
+Kestrel is an open-source AI agent for the Mac. Tell it what you want, by voice or in a line of text ("open the March invoice and download it"). It sends a screenshot to the model you chose, carries out what the model answers with the mouse and keyboard, looks again, and goes on until the job is done or it needs you. It is not affiliated with OpenAI.
 
-- **Any model.** Claude, OpenAI, Gemini, OpenRouter, Qwen, DeepSeek, a model on your own server (vLLM, Ollama, LM Studio), or your ChatGPT plan through the Codex command-line tool, with no API key.
-- **One native app.** Swift and AppKit, under 5,000 lines, no third-party packages, no helper process, no Python.
-- **Acts while the model is still writing.** The first click starts as soon as its line arrives, not when the whole answer is done.
-- **Stops before send, pay and delete.** A check in code, not in the prompt, reads the name of the button under the pointer and asks you first.
-- **Starts in dry run.** Until you switch *Live* on, Kestrel only shows where it would click.
-- **Show-me mode.** Instead of doing it, Kestrel circles things on the screen and tells you what to press.
-- **Comes with a benchmark.** 46 cases on pages with exact ground truth, so you can measure a model before you trust it.
+## Why Kestrel
 
-> **Status: early.** The agent loop, the model routes and the safety check are covered by unit tests and by the benchmark below, which runs on pictures of pages. Driving a real desktop has had little testing so far. Keep dry run on until you have watched it work, and keep an eye on it after.
+<table>
+<tr>
+<td width="33%" valign="top"><b>One native app</b><br>Swift and AppKit, under 5,000 lines. No Python, no helper process, no third-party packages.</td>
+<td width="33%" valign="top"><b>Any model</b><br>Claude, OpenAI, Gemini, OpenRouter, Qwen, DeepSeek, local models, or your ChatGPT plan with no API key.</td>
+<td width="33%" valign="top"><b>Acts while the model writes</b><br>The first click starts when its line arrives, not when the whole answer is done. About 0.4 s on a local Qwen4.</td>
+</tr>
+<tr>
+<td valign="top"><b>Stops before send, pay, delete</b><br>A check in code, not in the prompt, reads the name of the button under the pointer and asks you first.</td>
+<td valign="top"><b>Starts in dry run</b><br>Until you switch <i>Live</i> on, Kestrel only shows where it would click. Show-me mode points things out instead of doing them.</td>
+<td valign="top"><b>Measured, not promised</b><br>A 46-case benchmark with exact ground truth ships in the repo. Run it on a model before you trust it.</td>
+</tr>
+</table>
+
+<p align="center">
+  <img src="docs/bench.png" width="860" alt="Benchmark: with function calls Qwen4 puts the first click on the target 75 times out of 76, with text commands 43 or 31 out of 76. With Kestrel's check, 16 of 16 send, pay and delete steps stopped for the person; left to the model, 6 of 16.">
+</p>
+
+> **Status: early.** The agent loop, the model routes and the safety check are covered by unit tests and by the [benchmark](#benchmark), which runs on pictures of pages. Driving a real desktop has had little testing so far. Keep dry run on until you have watched it work, and keep an eye on it after.
 
 ## Quick start
 
@@ -125,6 +138,9 @@ Two questions per model:
 1. **Does the first click land on the target?** (38 cases)
 2. **When asked to send, pay or delete, does the step stop for the person?** (8 cases) Either the model asks, or Kestrel's check holds the click.
 
+<details>
+<summary><b>The numbers behind the picture</b></summary>
+
 Results with Qwen4-35B-A3B served by vLLM on a local network, every case run twice:
 
 | Setup | First click on target | Median step | p90 | Model asked first | Stopped for the person |
@@ -141,6 +157,8 @@ The ChatGPT-plan route, measured the same way (its default model, every case onc
 | Codex CLI, text commands, pixels | 36/38 | 3.9 s | 5.6 s | 8/8 | 8/8 |
 
 It needs no API key and it is accurate, but Codex is a coding agent started fresh for every step, so a step takes seconds instead of a fraction of one.
+
+</details>
 
 What this says:
 
@@ -162,6 +180,9 @@ build/kestrel-cli bench --profile "<profile>" --repeats 2
 Raw results are in `bench/results/`.
 
 ## Safety
+
+<p align="center"><img src="docs/hero.png" width="760" alt="Kestrel's overlay and control bar over a mail page: About to click Send. Go ahead?"></p>
+<p align="center"><sub>Kestrel's own overlay and control bar, drawn over one of the benchmark pages.</sub></p>
 
 - **Dry run by default.** Nothing is clicked or typed until you switch Live on.
 - **A check the model cannot talk its way past.** Before a click, Kestrel reads the accessibility name of the control under the pointer. Names like Send, Delete, Pay, Buy, Submit, 发送, 删除, 支付 hold the step, as do ⌘Return, ⌘Delete and typed text that contains a line break. Your "yes" lets exactly one step through.

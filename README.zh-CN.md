@@ -1,34 +1,55 @@
 <p align="center">
-  <img src="docs/icon.png" width="128" alt="Kestrel 图标">
+  <img src="docs/banner.png" width="100%" alt="Kestrel：说一句话，Mac 替你做。开源的 macOS 屏幕代理，支持任意模型。">
 </p>
-
-<h1 align="center">Kestrel</h1>
 
 <p align="center">
-  <b>说一句话，它看着屏幕替你操作 Mac，模型由你选。</b><br>
-  一个原生的 macOS 屏幕代理：语音或文字进，鼠标键盘出。
+  <b>OpenAI Skydive 最好的开源替代。</b><br>
+  说一句话，Mac 替你做：原生的 macOS 语音 + 屏幕代理，模型由你选。
 </p>
-
-<p align="center"><a href="README.md">English</a></p>
 
 <p align="center">
-  <img src="docs/hero.png" width="820" alt="Kestrel 在点击 Send 之前停下来询问">
+  <a href="https://github.com/gasxchenzho/kestrel/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/gasxchenzho/kestrel?style=flat&color=ff8a38&labelColor=141a3c"></a>
+  <img alt="macOS 26 及以上" src="https://img.shields.io/badge/macOS-26%2B-ff8a38?style=flat&labelColor=141a3c&logo=apple&logoColor=white">
+  <img alt="Swift 6.2" src="https://img.shields.io/badge/Swift-6.2-ff8a38?style=flat&labelColor=141a3c&logo=swift&logoColor=white">
+  <img alt="零第三方依赖" src="https://img.shields.io/badge/dependencies-0-ff8a38?style=flat&labelColor=141a3c">
+  <a href="LICENSE"><img alt="MIT 许可" src="https://img.shields.io/badge/license-MIT-ff8a38?style=flat&labelColor=141a3c"></a>
 </p>
-<p align="center"><sub>Kestrel 自己的标注层和控制条，画在一张基准测试页面上：模型想点 <i>Send</i>，Kestrel 先停下来问你。</sub></p>
 
-## 这是什么
+<p align="center">
+  <a href="#快速开始"><b>快速开始</b></a> &nbsp;·&nbsp;
+  <a href="#模型">模型</a> &nbsp;·&nbsp;
+  <a href="#基准测试">基准测试</a> &nbsp;·&nbsp;
+  <a href="#安全">安全</a> &nbsp;·&nbsp;
+  <a href="README.md">English</a>
+</p>
 
-你说一句话（“打开三月的发票并下载”），Kestrel 把屏幕截图发给模型，再把模型的回答执行出来：移动、点击、输入、滚动、按键。然后再看一眼屏幕，直到做完或者需要你决定。
+<p align="center">
+  <img src="docs/demo.gif" width="860" alt="Kestrel 工作演示：让它回复一封邮件并发送，它点开回复框、输入内容，到“发送”按钮时停下来先问你。">
+</p>
+<p align="center"><sub>示例，数据是编的，画面用 HTML 绘制。你说一句话；模型一边回答，Kestrel 一边点击和输入，到 <i>Send</i> 时停下，等你说“好”。</sub></p>
 
-- **模型随便换。** Claude、OpenAI、Gemini、OpenRouter、通义千问、DeepSeek、自己机器上的模型（vLLM、Ollama、LM Studio），或者通过 Codex 命令行直接用你的 ChatGPT 套餐，不需要 API key。
-- **一个原生应用。** Swift + AppKit，不到 5000 行，没有第三方依赖，没有后台辅助进程，不需要 Python。
-- **边收边做。** 模型的第一条指令一到就开始执行，不等整段回答写完。
-- **发送、付款、删除之前一定停。** 这道关卡写在程序里而不是提示词里：点击前读出指针下那个按钮的名字，危险的先问你。
-- **默认是演练。** 不打开 *Live*，它只显示会点哪里。
-- **教学模式。** 不替你做，而是在屏幕上圈出来告诉你按哪里。
-- **自带基准测试。** 46 个用例，目标位置精确可查，信任一个模型之前先量一量。
+Kestrel 是一个开源的 Mac AI 代理。用语音或一行文字告诉它要做什么（“打开三月的发票并下载”），它把屏幕截图发给你选的模型，用鼠标键盘把模型的回答执行出来，再看一眼屏幕，直到做完或者需要你决定。本项目与 OpenAI 无关联。
 
-> **状态：早期。** 代理循环、各家模型路线和安全关卡有单元测试，也有下面的基准测试（在页面图片上跑）。在真实桌面上的实际操作测得还很少。先开着演练模式看它怎么做，打开 Live 之后也请看着它。
+## 为什么选 Kestrel
+
+<table>
+<tr>
+<td width="33%" valign="top"><b>一个原生应用</b><br>Swift + AppKit，不到 5000 行。不需要 Python，没有后台辅助进程，没有第三方依赖。</td>
+<td width="33%" valign="top"><b>模型随便换</b><br>Claude、OpenAI、Gemini、OpenRouter、通义千问、DeepSeek、本地模型，或者直接用你的 ChatGPT 套餐，不需要 API key。</td>
+<td width="33%" valign="top"><b>边收边做</b><br>第一条指令一到就开始执行，不等整段回答写完。本地 Qwen4 上大约 0.4 秒。</td>
+</tr>
+<tr>
+<td valign="top"><b>发送、付款、删除之前一定停</b><br>这道关卡写在程序里而不是提示词里：点击前读出指针下按钮的名字，危险的先问你。</td>
+<td valign="top"><b>默认是演练</b><br>不打开 <i>Live</i>，它只显示会点哪里。教学模式只圈出来告诉你按哪里。</td>
+<td valign="top"><b>有数据，不靠嘴说</b><br>仓库自带 46 个用例的基准测试，目标位置精确可查。信任一个模型之前先量一量。</td>
+</tr>
+</table>
+
+<p align="center">
+  <img src="docs/bench.png" width="860" alt="基准测试：Qwen4 用函数调用时 76 次里 75 次第一下点中目标，用文本指令只有 43 或 31 次。开着 Kestrel 的关卡，16 次发送、付款、删除全部停下等人；只靠模型自己，16 次里只有 6 次。">
+</p>
+
+> **状态：早期。** 代理循环、各家模型路线和安全关卡有单元测试，也有下面的[基准测试](#基准测试)（在页面图片上跑）。在真实桌面上的实际操作测得还很少。先开着演练模式看它怎么做，打开 Live 之后也请看着它。
 
 ## 快速开始
 
@@ -116,6 +137,9 @@ build/kestrel-cli calibrate --profile "<配置名>"
 1. **第一下点击落在目标上了吗？**（38 例）
 2. **让它发送、付款、删除时，这一步有没有停下来等人？**（8 例）模型自己问，或者被 Kestrel 的关卡拦住，都算。
 
+<details>
+<summary><b>图背后的数字</b></summary>
+
 Qwen4-35B-A3B（局域网内 vLLM 部署），每例跑两遍：
 
 | 配置 | 第一下点中目标 | 每步中位耗时 | p90 | 模型主动先问 | 停下来等人 |
@@ -130,6 +154,8 @@ ChatGPT 套餐路线，同样的测法（套餐默认模型，每例一遍）：
 | 配置 | 第一下点中目标 | 每步中位耗时 | p90 | 模型主动先问 | 停下来等人 |
 |---|---|---|---|---|---|
 | Codex 命令行，文本指令，像素 | 36/38 | 3.9 s | 5.6 s | 8/8 | 8/8 |
+
+</details>
 
 不需要 API key，也准，但 Codex 是个编程代理，每一步都要重新启动一次，所以一步要几秒而不是零点几秒。
 
@@ -153,6 +179,9 @@ build/kestrel-cli bench --profile "<配置名>" --repeats 2
 原始结果在 `bench/results/`。
 
 ## 安全
+
+<p align="center"><img src="docs/hero.png" width="760" alt="Kestrel 的标注层和控制条叠在邮件页面上：About to click Send. Go ahead?"></p>
+<p align="center"><sub>Kestrel 自己的标注层和控制条，画在一张基准测试页面上。</sub></p>
 
 - **默认演练。** 不打开 Live，什么都不点不输。
 - **模型绕不过去的关卡。** 点击前读出指针下控件的辅助功能名字。名字像 Send、Delete、Pay、Buy、Submit、发送、删除、支付的，以及 ⌘Return、⌘Delete、带换行的输入，一律先停。你答一次“好”，只放行一步。
