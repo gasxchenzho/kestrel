@@ -16,6 +16,28 @@ if CommandLine.arguments.contains("--status") {
 
 setvbuf(stdout, nil, _IONBF, 0)
 
+// `Kestrel --launch-check <App>` opens an app and prints what Kestrel would tell the model about it while it starts.
+if let index = CommandLine.arguments.firstIndex(of: "--launch-check"), index + 1 < CommandLine.arguments.count {
+    let name = CommandLine.arguments[index + 1]
+    LaunchWatcher.shared.start()
+    let began = Date()
+    let open = Process()
+    open.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+    open.arguments = ["-a", name]
+    try? open.run()
+    open.waitUntilExit()
+    usleep(150_000)
+    if let app = NSWorkspace.shared.frontmostApplication, app.processIdentifier != getpid() { LaunchWatcher.shared.expect(app) }
+    while Date().timeIntervalSince(began) < 10 {
+        RunLoop.main.run(until: Date().addingTimeInterval(0.25))
+        let opening = LaunchWatcher.shared.opening()
+        let done = LaunchWatcher.shared.takeFinished()
+        print(String(format: "%.2f s", Date().timeIntervalSince(began)), "opening:", opening.map(\.name), "finished:", done)
+        if opening.isEmpty, !done.isEmpty { break }
+    }
+    exit(0)
+}
+
 // `Kestrel --selftest` checks, from inside the app itself, the things that differ between
 // the app and the command-line tool: reading the stored key, reaching the model, speech.
 if CommandLine.arguments.contains("--selftest") {

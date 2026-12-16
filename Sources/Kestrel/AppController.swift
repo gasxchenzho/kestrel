@@ -5,7 +5,12 @@ import KestrelCore
 
 @MainActor
 final class AppController: NSObject, NSApplicationDelegate {
-    private var config = KestrelConfig.load()
+    // Kestrel acts on what you say; pointing-only "guide" mode stays in the core for the command line.
+    private var config: KestrelConfig = {
+        var config = KestrelConfig.load()
+        config.mode = .drive
+        return config
+    }()
     private let capture = ScreenCapture()
     private let performer = MacPerformer()
     private let speech = SpeechInput()
@@ -55,6 +60,7 @@ final class AppController: NSObject, NSApplicationDelegate {
         watcher.onTakeover = { [weak self] in self?.personTookOver() }
         watcher.onDoubleEscape = { [weak self] in self?.stop() }
         watcher.start()
+        LaunchWatcher.shared.start()
 
         hotKey = HotKey { [weak self] in self?.hotKeyPressed() }
 

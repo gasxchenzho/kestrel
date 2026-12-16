@@ -79,6 +79,18 @@ enum Snapshot {
         stuckView.frame = NSRect(origin: .zero, size: stuckView.fittingSize)
         write(stuckView, to: directory.appendingPathComponent("onboarding-stuck.png"))
 
+        // Settings, with Claude chosen.
+        var sample = KestrelConfig.standard
+        if let claude = sample.profiles.first(where: { $0.format == .anthropic }) { sample.selectedProfile = claude.id }
+        let settingsModel = SettingsModel(config: sample)
+        let settingsView = NSHostingView(rootView: SettingsView(model: settingsModel))
+        settingsView.frame = NSRect(x: 0, y: 0, width: 520, height: 560)
+        let settingsWindow = NSWindow(contentRect: settingsView.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        settingsWindow.contentView = settingsView
+        settingsView.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+        write(settingsView, to: directory.appendingPathComponent("settings.png"))
+
         // The whole picture: a page, the overlay and the control bar asking before a send.
         // `--snapshot <folder> <page.png> <x> <y>` puts the pointer on that spot of the page.
         let extra = CommandLine.arguments

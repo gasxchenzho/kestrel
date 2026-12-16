@@ -235,7 +235,12 @@ final class MacPerformer: ActionPerformer, @unchecked Sendable {
         do { try process.run() } catch { throw PerformError.failed("could not start \(name)") }
         process.waitUntilExit()
         if process.terminationStatus != 0 { throw PerformError.failed("no application named \(name)") }
-        try await Task.sleep(for: .milliseconds(300))
+        // `open` returns as soon as macOS has the request; the app may take seconds to show a window.
+        // Count it as opening from now, so the next look waits for it.
+        try await Task.sleep(for: .milliseconds(150))
+        if let app = NSWorkspace.shared.frontmostApplication, app.processIdentifier != getpid() {
+            LaunchWatcher.shared.expect(app)
+        }
     }
 }
 

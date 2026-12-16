@@ -97,15 +97,26 @@ final class ScreenCapture: NSObject, SCStreamOutput, SCStreamDelegate, ScreenPro
 
     func frame(settle: Bool) async throws -> Frame {
         let began = Date()
+        var notes: [String] = []
         if settle {
             // After an action, give the screen a moment: at least 120 ms, then until
             // nothing has changed for 200 ms, at most 1.5 s.
             try await Task.sleep(for: .milliseconds(120))
-            while Date().timeIntervalSince(began) < 1.5 {
-                let quietFor = Date().timeIntervalSince(lock.withLock { lastChange })
-                if quietFor > 0.2 { break }
-                try await Task.sleep(for: .milliseconds(40))
+            try await waitForQuiet(since: began, atMost: 1.5)
+            // An app that is starting barely changes the screen: wait for its window (up to 8 s),
+            // then for the screen to calm down again.
+            var waited = false
+            while !LaunchWatcher.shared.opening().isEmpty, Date().timeIntervalSince(began) < 8 {
+                waited = true
+                try await Task.sleep(for: .milliseconds(100))
             }
+            if waited { try await waitForQuiet(since: Date(), atMost: 1.5, quiet: 0.3) }
+            let still = LaunchWatcher.shared.opening()
+            for app in still {
+                notes.append("\(app.name) is still opening (\(String(format: "%.0f", app.seconds)) s so far); its window is not on the screen yet. Wait for it instead of opening it again.")
+            }
+            let ready = LaunchWatcher.shared.takeFinished()
+            if !ready.isEmpty { notes.append(ready.joined(separator: ", ") + (ready.count == 1 ? " has" : " have") + " finished opening.") }
         }
         // Right after the stream starts there may be no picture yet.
         var buffer: CVPixelBuffer?
@@ -121,6 +132,13 @@ final class ScreenCapture: NSObject, SCStreamOutput, SCStreamDelegate, ScreenPro
                                                       options: [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: 0.7]) else {
             throw CaptureError.noFrame
         }
-        return Frame(jpeg: jpeg, info: currentInfo)
+        return Frame(jpeg: jpeg, info: currentInfo, notes: notes)
+    }
+
+    private func waitForQuiet(since start: Date, atMost limit: TimeInterval, quiet: TimeInterval = 0.2) async throws {
+        while Date().timeIntervalSince(start) < limit {
+            if Date().timeIntervalSince(lock.withLock { lastChange }) > quiet { return }
+            try await Task.sleep(for: .milliseconds(40))
+        }
     }
 }

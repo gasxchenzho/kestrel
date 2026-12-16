@@ -12,7 +12,7 @@ final class PanelModel: ObservableObject {
     @Published var activity = ""
     @Published var heard = ""
     @Published var listening = false
-    @Published var dryRun = true
+    @Published var dryRun = false
     @Published var mode: AgentMode = .drive
     @Published var profile = ""
     @Published var profiles: [String] = []
@@ -35,7 +35,7 @@ final class PanelModel: ObservableObject {
 
     var statusText: String {
         switch state {
-        case .idle: return dryRun ? "Ready · dry run" : "Ready · live"
+        case .idle: return dryRun ? "Ready · practice mode" : "Ready"
         case .running: return activity.isEmpty ? "Looking at the screen…" : activity
         case .waiting: return "Waiting for you"
         case .paused: return "Paused: you took over"
@@ -188,7 +188,7 @@ struct PanelView: View {
 
     private var placeholder: String {
         if model.listening { return model.heard.isEmpty ? "Listening…" : model.heard }
-        return model.mode == .guide ? "What do you want to learn to do?" : "Tell Kestrel what to do…"
+        return "Tell Kestrel what to do…"
     }
 
     private func send() {
@@ -206,28 +206,21 @@ struct PanelView: View {
             Text(model.statusText).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.6)).lineLimit(1).truncationMode(.middle)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-            Picker("", selection: $model.mode) {
-                Text("Do it").tag(AgentMode.drive)
-                Text("Show me").tag(AgentMode.guide)
-            }
-            .pickerStyle(.segmented).labelsHidden().controlSize(.small).frame(width: 128)
-            .onChange(of: model.mode) { model.onChange() }
-            .help("Do it: Kestrel clicks and types. Show me: it only points at things.")
-
-            Button {
+            if model.dryRun { Button {
                 model.dryRun.toggle()
                 model.onChange()
             } label: {
                 HStack(spacing: 5) {
                     Circle().fill(model.dryRun ? Look.teal : Look.orange).frame(width: 7, height: 7)
-                    Text(model.dryRun ? "Dry run" : "Live").font(.system(size: 11.5, weight: .semibold))
+                    Text("Practice mode").font(.system(size: 11.5, weight: .semibold))
                 }
                 .padding(.horizontal, 9).frame(height: 22)
                 .background(Capsule().fill(model.dryRun ? Look.teal.opacity(0.16) : Look.orange.opacity(0.22)))
                 .overlay(Capsule().strokeBorder((model.dryRun ? Look.teal : Look.orange).opacity(0.5)))
             }
             .buttonStyle(.plain)
-            .help(model.dryRun ? "Dry run: Kestrel only shows where it would click. Click to go live." : "Live: Kestrel really clicks and types. Click for dry run.")
+            .help("Practice mode: Kestrel only shows where it would click. Click to let it act.")
+            }
 
             Menu {
                 ForEach(model.profiles, id: \.self) { name in
@@ -260,6 +253,7 @@ struct PanelView: View {
                 Button("New conversation") { model.onNewSession() }
                 Button("Settings…") { model.onSettings() }
                 Divider()
+                Toggle("Practice mode (only show, do not click)", isOn: Binding(get: { model.dryRun }, set: { model.dryRun = $0; model.onChange() }))
                 Toggle("Show in Dock", isOn: Binding(get: { model.inDock }, set: { _ in model.onToggleDock() }))
                 Toggle("Read replies aloud", isOn: Binding(get: { model.speaks }, set: { _ in model.onToggleSpeech() }))
                 Divider()

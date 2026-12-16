@@ -50,17 +50,23 @@ final class SettingsModel: ObservableObject {
             n += 1
         }
         config.profiles.append(profile)
-        editing = profile.id
-        refresh()
+        select(profile.id)
         testResult = preset.note
+    }
+
+    /// The model shown is the model used.
+    func select(_ id: String) {
+        editing = id
+        config.selectedProfile = id
+        keyInput = ""
+        testResult = ""
+        refresh()
     }
 
     func removeCurrent() {
         guard editing != KestrelConfig.demoProfileID, config.profiles.count > 1 else { return }
         config.profiles.removeAll { $0.id == editing }
-        if config.selectedProfile == editing { config.selectedProfile = config.profiles[0].id }
-        editing = config.selectedProfile
-        refresh()
+        select(config.profiles[0].id)
     }
 
     func test() {
@@ -86,91 +92,141 @@ final class SettingsModel: ObservableObject {
 
 struct SettingsView: View {
     @ObservedObject var model: SettingsModel
+    @State private var advanced = false
 
     var body: some View {
         Form {
-            Section("Permissions") {
-                permissionRow("See the screen (Screen Recording)", ok: model.screenOK) {
-                    if !CGRequestScreenCaptureAccess() { open("Privacy_ScreenCapture") }
-                }
-                permissionRow("Control mouse and keyboard (Accessibility)", ok: model.controlOK) {
-                    let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
-                    if !AXIsProcessTrustedWithOptions(options) { open("Privacy_Accessibility") }
-                }
-                permissionRow("Hear you (Microphone)", ok: model.micOK) {
-                    AVCaptureDevice.requestAccess(for: .audio) { _ in Task { @MainActor in model.refresh() } }
-                }
-                Text("Screen Recording takes effect after Kestrel is restarted.").font(.caption).foregroundStyle(.secondary)
-            }
-            Section("Model") {
-                Picker("Profile", selection: $model.editing) {
-                    ForEach(model.config.profiles) { Text($0.id).tag($0.id) }
-                }
-                .onChange(of: model.editing) { model.refresh(); model.testResult = "" }
+            Section {
                 HStack {
-                    Menu("Add a provider…") {
+                    Picker("Model", selection: Binding(get: { model.editing }, set: { model.select($0) })) {
+                        ForEach(model.config.profiles) { Text(Self.friendly($0.id)).tag($0.id) }
+                    }
+                    Menu {
                         ForEach(Presets.all, id: \.id) { preset in
                             Button(preset.title) { model.add(preset) }
                         }
-                    }
-                    .fixedSize()
-                    Button("Use this one") { model.config.selectedProfile = model.editing }
-                        .disabled(model.config.selectedProfile == model.editing)
-                    Spacer()
-                    Button("Remove") { model.removeCurrent() }.disabled(model.editing == KestrelConfig.demoProfileID)
+                    } label: { Image(systemName: "plus") }
+                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                    .help("Add a model")
+                    Button { model.removeCurrent() } label: { Image(systemName: "minus") }
+                        .buttonStyle(.borderless)
+                        .disabled(model.editing == KestrelConfig.demoProfileID)
+                        .help("Remove this model")
                 }
-                if let index = model.index, model.editing != KestrelConfig.demoProfileID {
-                    Picker("Format", selection: $model.config.profiles[index].format) {
-                        Text("OpenAI chat (most providers and local servers)").tag(WireFormat.openai)
-                        Text("Anthropic Messages (Claude)").tag(WireFormat.anthropic)
-                        Text("Codex CLI (ChatGPT plan, no key)").tag(WireFormat.codex)
-                    }
-                    TextField(model.config.profiles[index].format == .codex ? "Path of codex (empty: find it)" : "Address", text: $model.config.profiles[index].baseURL)
-                    TextField(model.config.profiles[index].format == .codex ? "Model (empty: the plan's default)" : "Model", text: $model.config.profiles[index].model)
-                    Picker("Actions as", selection: Binding(
-                        get: { model.config.profiles[index].dialect ?? .lines },
-                        set: { model.config.profiles[index].dialect = $0 })) {
-                        Text("text commands, one per line (any model)").tag(Dialect.lines)
-                        Text("function calls (Qwen and other GUI-trained models)").tag(Dialect.tools)
-                    }
-                    Picker("Positions are", selection: $model.config.profiles[index].coords) {
-                        Text("pixels of the screenshot").tag(CoordConvention.pixels)
-                        Text("0 to 1000").tag(CoordConvention.norm1000)
-                        Text("0 to 1").tag(CoordConvention.norm1)
-                    }
-                    TextField("Screenshot longest side (px)", value: $model.config.profiles[index].maxImageEdge, format: .number)
-                    TextField("Extra request fields (JSON)", text: Binding(
-                        get: { model.config.profiles[index].extraBodyJSON ?? "" },
-                        set: { model.config.profiles[index].extraBodyJSON = $0.isEmpty ? nil : $0 }))
-                    if model.config.profiles[index].format != .codex {
-                    HStack {
-                        SecureField(model.keyStored ? "A key is stored. Type a new one to replace it." : "API key", text: $model.keyInput)
-                        Button("Store") { model.storeKey() }.disabled(model.keyInput.isEmpty)
-                    }
-                    }
-                    HStack {
-                        Button("Test") { model.save(); model.test() }
-                        Text(model.testResult).font(.caption).foregroundStyle(.secondary).lineLimit(3)
-                    }
+                if let index = model.index {
+                    profileDetails(index)
                 }
+            } header: {
+                Text("Model")
+            } footer: {
+                Text("Kestrel sends screenshots only to the model chosen here.").font(.caption).foregroundStyle(.secondary)
             }
-            Section("Voice and pointer") {
-                TextField("Speech language (for example zh-CN, en-US)", text: $model.config.speechLocale)
+
+            Section("General") {
                 Toggle("Read replies aloud", isOn: $model.config.speakReplies)
                 Toggle("Show Kestrel in the Dock", isOn: Binding(get: { model.config.showInDock ?? true }, set: { model.config.showInDock = $0 }))
+                Toggle("Practice mode (show where it would click, do not click)", isOn: $model.config.dryRun)
+                TextField("Speech language", text: $model.config.speechLocale, prompt: Text("zh-CN, en-US …"))
+            }
+
+            Section("Permissions") {
+                permissionRow("See the screen", ok: model.screenOK) {
+                    if !CGRequestScreenCaptureAccess() { open("Privacy_ScreenCapture") }
+                }
+                permissionRow("Use the mouse and keyboard", ok: model.controlOK) {
+                    let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
+                    if !AXIsProcessTrustedWithOptions(options) { open("Privacy_Accessibility") }
+                }
+                permissionRow("Hear you (optional)", ok: model.micOK) {
+                    AVCaptureDevice.requestAccess(for: .audio) { _ in Task { @MainActor in model.refresh() } }
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 520, height: 560)
+        .onChange(of: model.config) { model.save() }
+        .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in model.refresh() }
+    }
+
+    @ViewBuilder
+    private func profileDetails(_ index: Int) -> some View {
+        let profile = model.config.profiles[index]
+        if profile.id == KestrelConfig.demoProfileID {
+            Text("A scripted demo: no model is called. Add a model with + to let Kestrel do real work.")
+                .font(.callout).foregroundStyle(.secondary)
+        } else if profile.format == .codex {
+            Text("Uses your ChatGPT plan through the Codex CLI, no API key. Sign in once in Terminal with `codex login`.")
+                .font(.callout).foregroundStyle(.secondary)
+            testRow
+        } else {
+            TextField("Model name", text: $model.config.profiles[index].model, prompt: Text("for example claude-opus-5-5"))
+            if Self.needsKey(profile) {
+                HStack {
+                    SecureField("API key", text: $model.keyInput, prompt: Text(model.keyStored ? "Stored. Paste a new one to replace it." : "Paste your key"))
+                    Button("Save key") { model.storeKey() }.disabled(model.keyInput.isEmpty)
+                }
+                if let url = Self.keyPage(profile) {
+                    Link("Get a key ↗", destination: url).font(.callout)
+                }
+            }
+            testRow
+            DisclosureGroup("Advanced", isExpanded: $advanced) {
+                Picker("Format", selection: $model.config.profiles[index].format) {
+                    Text("OpenAI chat").tag(WireFormat.openai)
+                    Text("Anthropic Messages").tag(WireFormat.anthropic)
+                    Text("Codex CLI").tag(WireFormat.codex)
+                }
+                TextField("Address", text: $model.config.profiles[index].baseURL)
+                Picker("Actions as", selection: Binding(
+                    get: { model.config.profiles[index].dialect ?? .lines },
+                    set: { model.config.profiles[index].dialect = $0 })) {
+                    Text("Text commands").tag(Dialect.lines)
+                    Text("Function calls").tag(Dialect.tools)
+                }
+                Picker("Positions are", selection: $model.config.profiles[index].coords) {
+                    Text("Pixels").tag(CoordConvention.pixels)
+                    Text("0 to 1000").tag(CoordConvention.norm1000)
+                    Text("0 to 1").tag(CoordConvention.norm1)
+                }
+                TextField("Screenshot size (px)", value: $model.config.profiles[index].maxImageEdge, format: .number)
+                TextField("Extra request fields (JSON)", text: Binding(
+                    get: { model.config.profiles[index].extraBodyJSON ?? "" },
+                    set: { model.config.profiles[index].extraBodyJSON = $0.isEmpty ? nil : $0 }))
                 HStack {
                     Text("Pointer speed")
                     Slider(value: $model.config.mouseSpeed, in: 600...6000)
                 }
             }
-            HStack {
-                Spacer()
-                Button("Save") { model.save() }.keyboardShortcut(.defaultAction)
-            }
         }
-        .formStyle(.grouped)
-        .frame(width: 560, height: 640)
-        .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in model.refresh() }
+    }
+
+    private var testRow: some View {
+        HStack {
+            Button("Test") { model.save(); model.test() }
+            Text(model.testResult).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+        }
+    }
+
+    /// "Claude (Anthropic): claude-opus-5-5" stays; long technical names lose nothing important.
+    static func friendly(_ id: String) -> String { id }
+
+    static func needsKey(_ profile: ProviderProfile) -> Bool {
+        guard profile.format != .codex else { return false }
+        let host = URL(string: profile.baseURL)?.host ?? ""
+        return !(host == "localhost" || host == "127.0.0.1" || host.hasPrefix("192.168.") || host.hasPrefix("10."))
+    }
+
+    static func keyPage(_ profile: ProviderProfile) -> URL? {
+        let host = URL(string: profile.baseURL)?.host ?? ""
+        let pages = [
+            "anthropic.com": "https://console.anthropic.com/settings/keys",
+            "openai.com": "https://platform.openai.com/api-keys",
+            "googleapis.com": "https://aistudio.google.com/apikey",
+            "openrouter.ai": "https://openrouter.ai/keys",
+            "deepseek.com": "https://platform.deepseek.com/api_keys",
+            "aliyuncs.com": "https://bailian.console.aliyun.com/",
+        ]
+        return pages.first { host.hasSuffix($0.key) }.flatMap { URL(string: $0.value) }
     }
 
     private func permissionRow(_ title: String, ok: Bool, grant: @escaping () -> Void) -> some View {
@@ -204,7 +260,7 @@ final class SettingsWindow {
         let model = SettingsModel(config: config)
         model.onSave = onSave
         self.model = model
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 640),
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 560),
                               styleMask: [.titled, .closable], backing: .buffered, defer: false)
         window.title = "Kestrel Settings"
         window.contentView = NSHostingView(rootView: SettingsView(model: model))

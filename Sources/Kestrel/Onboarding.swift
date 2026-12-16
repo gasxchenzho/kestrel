@@ -136,7 +136,7 @@ struct OnboardingView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Model: \(model.profile)").font(.callout)
-                    Text("Starts in dry run: Kestrel shows where it would click and touches nothing until you switch Live on.")
+                    Text("Kestrel acts as soon as you ask, and stops to ask you before it sends, pays or deletes anything.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
