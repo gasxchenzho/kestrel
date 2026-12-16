@@ -14,6 +14,8 @@ public struct KestrelConfig: Codable, Equatable, Sendable {
     public var mouseSpeed: Double
     /// Set once the first-run setup has been finished or skipped.
     public var onboarded: Bool?
+    /// Kestrel has an icon in the Dock (on unless switched off); off, it lives only in the menu bar.
+    public var showInDock: Bool?
 
     public static let demoProfileID = "Demo (no model)"
 
