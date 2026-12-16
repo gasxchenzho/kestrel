@@ -10,13 +10,49 @@ enum Snapshot {
         // The real control bar, as the app makes it: it once came out 0 x 0, on screen and invisible.
         let bar = PanelController()
         bar.showAndFocus()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
         let barFrame = bar.frame
         bar.hide()
-        guard barFrame.width >= 600, barFrame.height >= 60 else {
+        guard barFrame.width >= 40, barFrame.height >= 40 else {
             print("FAILED: the control bar has no size: \(barFrame)")
             exit(1)
         }
         print("control bar: \(Int(barFrame.width)) x \(Int(barFrame.height)) at \(Int(barFrame.minX)), \(Int(barFrame.minY)); fitting \(bar.fitting)")
+
+        // Dropped anywhere, the bird stays where it was let go (or the nearest place that
+        // leaves room), and the bar, open and with a message, stays on the screen.
+        if let screen = NSScreen.main {
+            let v = screen.visibleFrame
+            let spots: [(String, NSPoint)] = [
+                ("top right", NSPoint(x: v.maxX - 30, y: v.maxY - 30)), ("top left", NSPoint(x: v.minX + 30, y: v.maxY - 30)),
+                ("bottom right", NSPoint(x: v.maxX - 30, y: v.minY + 30)), ("bottom left", NSPoint(x: v.minX + 30, y: v.minY + 30)),
+                ("middle", NSPoint(x: v.midX, y: v.midY)),
+                // Past the right edge of the whole desktop: with a second display on the right,
+                // the main screen's edge is not an edge at all.
+                ("past the right edge", NSPoint(x: (NSScreen.screens.map(\.frame.maxX).max() ?? v.maxX) + 200, y: v.midY - 100)),
+                ("above the menu bar", NSPoint(x: v.midX + 300, y: v.maxY + 80)),
+            ]
+            var failed = false
+            for (name, spot) in spots {
+                bar.show()
+                bar.model.hovering = false
+                bar.model.caption = ""
+                bar.drop(birdAt: spot)
+                RunLoop.main.run(until: Date().addingTimeInterval(0.35))
+                let closedBird = bar.birdOnScreen
+                bar.model.caption = "A message long enough to need the whole width of the bar, and maybe a second line too."
+                bar.model.hovering = true
+                RunLoop.main.run(until: Date().addingTimeInterval(0.7))
+                let open = bar.frame, openBird = bar.birdOnScreen
+                // On one display, whichever it is: the bar may rightly land on a second screen.
+                let inside = NSScreen.screens.contains { $0.visibleFrame.insetBy(dx: -1, dy: -1).contains(open) }
+                let still = abs(openBird.x - closedBird.x) < 1.5 && abs(openBird.y - closedBird.y) < 1.5
+                print("  dropped \(name): bird at \(Int(closedBird.x)),\(Int(closedBird.y)); open bar \(Int(open.minX))-\(Int(open.maxX)) x \(Int(open.minY))-\(Int(open.maxY))  \(inside ? "on screen" : "OFF SCREEN")  \(still ? "bird still" : "BIRD MOVED")")
+                if !inside || !still { failed = true }
+            }
+            bar.hide()
+            if failed { print("FAILED: the bar left the screen or the bird moved"); exit(1) }
+        }
 
         _ = NSApplication.shared
         let directory = URL(fileURLWithPath: folder, isDirectory: true)
@@ -39,11 +75,22 @@ enum Snapshot {
         }
 
         panel("panel-idle.png") { _ in }
+        panel("panel-hover.png") { $0.hovering = true }
+        panel("panel-hover-left-down.png") {
+            $0.hovering = true
+            $0.growsLeft = true
+            $0.growsDown = true
+            $0.caption = "The March invoice is downloaded to your Downloads folder."
+        }
+        panel("panel-running-left.png") {
+            $0.state = .running
+            $0.growsLeft = true
+            $0.activity = "Opening Safari"
+        }
         panel("panel-running.png") {
             $0.state = .running
             $0.dryRun = false
-            $0.activity = "click 617 356"
-            $0.caption = "正在打开 Safari…"
+            $0.activity = "Opening Safari"
         }
         panel("panel-waiting.png") {
             $0.state = .waiting("要把这封邮件发给 Pat 吗？")
@@ -57,9 +104,7 @@ enum Snapshot {
             $0.listening = true
             $0.heard = "open the march invoice and"
         }
-        panel("panel-paused.png") {
-            $0.state = .paused
-            $0.dryRun = false
+        panel("panel-problem.png") {
             $0.problem = "Screen Recording is not allowed for Kestrel."
         }
 

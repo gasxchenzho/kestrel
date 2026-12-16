@@ -96,8 +96,11 @@ final class AppController: NSObject, NSApplicationDelegate {
         }
         if !CGPreflightScreenCaptureAccess() || !AXIsProcessTrusted() {
             showSetup()
+        } else if panel.isVisible {
+            // Like a window you minimise: the Dock icon puts the bar away and brings it back.
+            panel.hide()
         } else {
-            panel.showAndFocus()
+            panel.show()
         }
         return false
     }
@@ -214,7 +217,7 @@ final class AppController: NSObject, NSApplicationDelegate {
             let mode = config.mode
             Task { await session?.setMode(mode) }
         }
-        overlay.setActive(model.state == .running, live: !config.dryRun)
+        overlay.setActive(model.isWorking, live: !config.dryRun)
     }
 
     private func showSettings() {
@@ -315,10 +318,27 @@ final class AppController: NSObject, NSApplicationDelegate {
         Task { await session?.resume() }
     }
 
+    private var resumeWatch: Task<Void, Never>?
+
+    /// The person uses their own mouse or keyboard: step aside without a word,
+    /// and carry on once they have left them alone for a couple of seconds.
     private func personTookOver() {
-        // In dry run nothing is being controlled, so the person's own input is no conflict.
+        // In practice mode nothing is being controlled, so the person's own input is no conflict.
         guard panel.model.state == .running, !config.dryRun else { return }
         Task { await session?.pause() }
+        resumeWatch?.cancel()
+        resumeWatch = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(300))
+                guard let self else { return }
+                guard self.panel.model.state == .paused else { return }
+                if Date().timeIntervalSince(self.watcher.lastInput) > 2 {
+                    self.log.write(["event": "resume", "after": "person idle 2 s"])
+                    await self.session?.resume()
+                    return
+                }
+            }
+        }
     }
 
     private func hotKeyPressed() {
@@ -327,9 +347,7 @@ final class AppController: NSObject, NSApplicationDelegate {
             panel.hide()
             return
         }
-        if panel.model.state == .running, !config.dryRun {
-            Task { await session?.pause() }
-        }
+        // While it works, a new message simply comes first; no need to stop it.
         panel.showAndFocus()
     }
 
@@ -361,10 +379,9 @@ final class AppController: NSObject, NSApplicationDelegate {
         switch event {
         case .state(let state):
             model.state = state
-            overlay.setActive(state == .running, live: !config.dryRun)
-            overlay.setPaused(state == .paused)
-            if state != .running { model.activity = "" }
-            if state == .idle || state == .paused { overlay.hideMarker() }
+            overlay.setActive(state == .running || state == .paused, live: !config.dryRun)
+            if state != .running, state != .paused { model.activity = "" }
+            if state == .idle { overlay.hideMarker() }
             log.write(["event": "state", "state": String(describing: state)])
         case .modelText:
             return

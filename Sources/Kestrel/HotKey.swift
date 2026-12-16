@@ -38,6 +38,8 @@ final class InputWatcher {
     private var travelWindowStart = Date.distantPast
     var isOwnEvent: (NSEvent) -> Bool = { _ in false }
     var onTakeover: () -> Void = {}
+    /// When the person last touched their own mouse or keyboard.
+    private(set) var lastInput = Date.distantPast
     var onDoubleEscape: () -> Void = {}
 
     func start() {
@@ -64,6 +66,7 @@ final class InputWatcher {
 
     private func handle(_ event: NSEvent) {
         if isOwnEvent(event) { return }
+        lastInput = Date()
         switch event.type {
         case .keyDown:
             if event.keyCode == 53 { handleEscape(event) } else { onTakeover() }
