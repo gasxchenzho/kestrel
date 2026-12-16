@@ -9,6 +9,7 @@
   <img alt="macOS 26 及以上" src="https://img.shields.io/badge/macOS-26%2B-ff8a38?style=flat&labelColor=141a3c&logo=apple&logoColor=white">
   <img alt="Swift 6.2" src="https://img.shields.io/badge/Swift-6.2-ff8a38?style=flat&labelColor=141a3c&logo=swift&logoColor=white">
   <img alt="零第三方依赖" src="https://img.shields.io/badge/dependencies-0-ff8a38?style=flat&labelColor=141a3c">
+  <a href="https://github.com/gasxchenzho/kestrel/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/gasxchenzho/kestrel/ci.yml?branch=main&style=flat&label=CI&color=ff8a38&labelColor=141a3c"></a>
   <a href="LICENSE"><img alt="MIT 许可" src="https://img.shields.io/badge/license-MIT-ff8a38?style=flat&labelColor=141a3c"></a>
 </p>
 
@@ -42,8 +43,8 @@ scripts/bundle.sh release
 open build/Kestrel.app
 ```
 
-<p align="center"><img src="docs/bar.png" width="640" alt="控制条在发送前询问：Yes, go ahead 或 No；下方是模型、静音、更多和收起。"></p>
-<p align="center"><sub>控制条：⌃⌥Space 或点 Dock 图标呼出，右下角箭头收起，喇叭按钮静音语音回复。</sub></p>
+<p align="center"><img src="docs/bar.png" width="640" alt="控制条在发送前询问：Yes, go ahead 或 No；下方是小鸟、输入框、麦克风、发送和“···”菜单。"></p>
+<p align="center"><sub>控制条平时只是一只小鸟，鼠标移上去才展开；拖到哪里都行，会朝远离屏幕边缘的方向展开。⌃⌥Space 或点 Dock 图标显示、隐藏。</sub></p>
 
 引导窗口会带你打开屏幕录制、辅助功能和（可选的）麦克风。然后按 **⌃⌥Space**，打字或说话。你说了它就直接做，遇到发送、付款、删除这类操作会先停下问你。**连按两次 Esc** 立刻停止。想先看看它怎么做？在“···”菜单里打开 **Practice mode**（练习模式）：只显示会点哪里，什么都不点。
 
@@ -73,7 +74,7 @@ Claude、OpenAI、Gemini、OpenRouter、通义千问、DeepSeek、vLLM、Ollama�
 
 - **需要时用练习模式。** 每一次点击都只显示、不执行。
 - **模型绕不过去的关卡。** 点击前读出指针下控件的名字。Send、Delete、Pay、Buy、Submit、发送、删除、支付，以及 ⌘Return、⌘Delete，一律先停；你答一次“好”，只放行一步。
-- **你永远优先。** 两次 Esc 停止；动鼠标或键盘暂停。不往密码框里输入。
+- **你永远优先。** 两次 Esc 停止；动鼠标或键盘暂停，你停手后它接着做。不往密码框里输入。
 - **离开你 Mac 的只有发给所选模型的截图。** 语音识别在本机，没有任何统计上报，key 存在只有你能读的文件里。
 
 这是一个能控制你电脑的软件。不要让它在你承担不起误点后果的地方无人看管地运行。
@@ -84,7 +85,7 @@ Claude、OpenAI、Gemini、OpenRouter、通义千问、DeepSeek、vLLM、Ollama�
 
 **辅助功能的开关已经打开了，Kestrel 还是说没有权限。** macOS 把开关绑定在应用的签名上。`scripts/bundle.sh` 在钥匙串里找到代码签名身份时会用它签名，这样重新构建后权限还在；临时签名的话每次重新构建都要重新授权。Kestrel 发现自己是新构建时会清掉旧条目，引导窗口里还有 **Start over** 按钮处理剩下的情况。
 
-**控制条不见了？** 点 Dock 里的 Kestrel、按 ⌃⌥Space，或点菜单栏里的小鸟。控制条右下角的箭头（或 Esc）收起它；“···”菜单里的 Show in Dock 可以把它从 Dock 移走。
+**控制条不见了？** 点 Dock 里的 Kestrel、按 ⌃⌥Space，或点菜单栏里的小鸟。再点一次 Dock 图标（或“···”菜单里的 Hide）收起它；“···”菜单里的 Show in Dock 可以把它从 Dock 移走。
 
 **现在能用到什么程度？** 早期。代理循环、模型路线和安全关卡有 46 个单元测试，也有在页面图片上跑的基准测试；在真实桌面上的操作测得还很少。可以先开练习模式看看它怎么做，用的时候也请看着它。
 

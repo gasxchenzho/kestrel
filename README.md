@@ -9,6 +9,7 @@
   <img alt="macOS 26 or later" src="https://img.shields.io/badge/macOS-26%2B-ff8a38?style=flat&labelColor=141a3c&logo=apple&logoColor=white">
   <img alt="Swift 6.2" src="https://img.shields.io/badge/Swift-6.2-ff8a38?style=flat&labelColor=141a3c&logo=swift&logoColor=white">
   <img alt="No third-party dependencies" src="https://img.shields.io/badge/dependencies-0-ff8a38?style=flat&labelColor=141a3c">
+  <a href="https://github.com/gasxchenzho/kestrel/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/gasxchenzho/kestrel/ci.yml?branch=main&style=flat&label=CI&color=ff8a38&labelColor=141a3c"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-ff8a38?style=flat&labelColor=141a3c"></a>
 </p>
 
@@ -42,8 +43,8 @@ scripts/bundle.sh release
 open build/Kestrel.app
 ```
 
-<p align="center"><img src="docs/bar.png" width="640" alt="The control bar asking before a send: Yes, go ahead or No; below it the model, mute, more and hide."></p>
-<p align="center"><sub>The control bar: ⌃⌥Space or the Dock shows it, the chevron hides it, the speaker mutes spoken replies.</sub></p>
+<p align="center"><img src="docs/bar.png" width="640" alt="The control bar asking before a send: Yes, go ahead or No; below it the bird, the text field, the microphone, send and the ··· menu."></p>
+<p align="center"><sub>The control bar is a small bird until you point at it; drag it anywhere and it opens away from the edges. ⌃⌥Space or the Dock icon shows and hides it.</sub></p>
 
 A setup window walks you through Screen Recording, Accessibility and (optionally) Microphone. Then press **⌃⌥Space**, type or talk. Kestrel does what you say right away, and stops to ask before anything that sends, pays or deletes. **Esc twice** stops it at once. Want to watch first? Turn on **Practice mode** in the ··· menu: it shows where it would click and clicks nothing.
 
@@ -73,7 +74,7 @@ Same model, same pages: asked through function calls it hits **75 of 76** target
 
 - **Practice mode when you want it.** It shows every click without making it.
 - **A check the model cannot talk its way past.** Before a click, Kestrel reads the name of the control under the pointer. Send, Delete, Pay, Buy, Submit (also 发送, 删除, 支付), ⌘Return and ⌘Delete hold the step; your "yes" lets exactly one step through.
-- **You always win.** Esc twice stops; touching the mouse or keyboard pauses. No typing into password fields.
+- **You always win.** Esc twice stops; touching the mouse or keyboard pauses, and it carries on when you let go. No typing into password fields.
 - **Nothing leaves your Mac except screenshots to the model you chose.** Speech is recognised locally, there is no telemetry, and keys stay in a file only you can read.
 
 This is software that controls your computer. Do not leave it unattended on anything you cannot afford to have clicked.
@@ -84,7 +85,7 @@ This is software that controls your computer. Do not leave it unattended on anyt
 
 **I switched Accessibility on and Kestrel still says it is off.** macOS ties the switch to the app's signature. `scripts/bundle.sh` signs with a code-signing identity from your keychain when it finds one, and then the permission survives rebuilds; signed ad hoc, every rebuild needs it again. Kestrel clears its own stale entries when it notices a new build, and the setup window has a **Start over** button for the rest.
 
-**Where did the bar go?** Click Kestrel in the Dock, press ⌃⌥Space, or use the bird in the menu bar. The chevron on the bar (or Esc) hides it again; "Show in Dock" in the ··· menu takes it out of the Dock.
+**Where did the bar go?** Click Kestrel in the Dock, press ⌃⌥Space, or use the bird in the menu bar. Clicking the Dock icon again (or Hide in the ··· menu) hides it; "Show in Dock" in the ··· menu takes it out of the Dock.
 
 **How ready is it?** Early. The agent loop, the model routes and the check are covered by 46 unit tests and by the benchmark, which runs on pictures of pages. Driving a real desktop has had little testing. Try practice mode first and keep an eye on it.
 
