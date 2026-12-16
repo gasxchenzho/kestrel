@@ -7,6 +7,17 @@ import SwiftUI
 @MainActor
 enum Snapshot {
     static func run(folder: String) {
+        // The real control bar, as the app makes it: it once came out 0 x 0, on screen and invisible.
+        let bar = PanelController()
+        bar.showAndFocus()
+        let barFrame = bar.frame
+        bar.hide()
+        guard barFrame.width >= 600, barFrame.height >= 60 else {
+            print("FAILED: the control bar has no size: \(barFrame)")
+            exit(1)
+        }
+        print("control bar: \(Int(barFrame.width)) x \(Int(barFrame.height)) at \(Int(barFrame.minX)), \(Int(barFrame.minY)); fitting \(bar.fitting)")
+
         _ = NSApplication.shared
         let directory = URL(fileURLWithPath: folder, isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -52,6 +63,12 @@ enum Snapshot {
         setupView.layoutSubtreeIfNeeded()
         RunLoop.main.run(until: Date().addingTimeInterval(0.4))
         write(setupView, to: directory.appendingPathComponent("onboarding.png"))
+        // The same window after both buttons were pressed and nothing was granted.
+        setup.askedScreen = true
+        setup.askedControl = true
+        let stuckView = NSHostingView(rootView: OnboardingView(model: setup).background(Color(nsColor: .windowBackgroundColor)))
+        stuckView.frame = NSRect(origin: .zero, size: stuckView.fittingSize)
+        write(stuckView, to: directory.appendingPathComponent("onboarding-stuck.png"))
 
         // The whole picture: a page, the overlay and the control bar asking before a send.
         // `--snapshot <folder> <page.png> <x> <y>` puts the pointer on that spot of the page.

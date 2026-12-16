@@ -13,6 +13,8 @@ final class OnboardingModel: ObservableObject {
     @Published var micOK = false
     @Published var profile = ""
     @Published var askedScreen = false
+    @Published var askedControl = false
+    let adHoc = BuildIdentity.isAdHoc
     var onDone: () -> Void = {}
     var onChooseModel: () -> Void = {}
 
@@ -33,6 +35,7 @@ final class OnboardingModel: ObservableObject {
     }
 
     func allowControl() {
+        askedControl = true
         let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
         if !AXIsProcessTrustedWithOptions(options) { open("Privacy_Accessibility") }
     }
@@ -43,6 +46,13 @@ final class OnboardingModel: ObservableObject {
         } else {
             open("Privacy_Microphone")
         }
+    }
+
+    /// The switch in System Settings is on and Kestrel still is not allowed: the entry there was
+    /// made for an earlier build. Remove Kestrel's own entry and ask again.
+    func startOver(_ service: String) {
+        PermissionRepair.reset(service)
+        if service == PermissionRepair.control { allowControl() } else { allowScreen() }
     }
 
     /// Screen Recording only applies to a newly started app.
@@ -102,13 +112,26 @@ struct OnboardingView: View {
                 HStack {
                     Text("Switched it on? Screen Recording only applies after a restart.").font(.caption).foregroundStyle(.secondary)
                     Button("Reopen Kestrel") { model.reopen() }.controlSize(.small)
+                    Button("Still not? Start over") { model.startOver(PermissionRepair.screen) }.controlSize(.small)
                 }
                 .padding(.leading, 44)
             }
             step(2, "Use the mouse and keyboard", "Accessibility. Also lets Kestrel read the name of a button before it clicks, so it can stop at Send, Pay and Delete.",
                  ok: model.controlOK, action: "Open Accessibility", draggable: true) { model.allowControl() }
+            if model.askedControl, !model.controlOK {
+                HStack {
+                    Text("Switched on in Settings, and still not ticked here? The entry is from an older build.")
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Button("Start over") { model.startOver(PermissionRepair.control) }.controlSize(.small)
+                }
+                .padding(.leading, 44)
+            }
             step(3, "Hear you", "Microphone, optional. Speech is turned into text on this Mac.", ok: model.micOK,
                  action: "Allow Microphone", draggable: false) { model.allowMic() }
+            if model.adHoc {
+                Text("This build is signed ad hoc, so macOS will ask for these again after every rebuild. Building with a code-signing identity keeps them (see scripts/bundle.sh).")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
             Divider()
             HStack {
                 VStack(alignment: .leading, spacing: 2) {

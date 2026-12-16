@@ -167,18 +167,26 @@ final class PanelController {
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         panel.contentView = hosting
-        hosting.sizingOptions = [.preferredContentSize]
         position()
     }
 
-    private func position() {
-        guard let screen = NSScreen.screens.first else { return }
+    /// The size the bar wants. Never empty: a bar of no size is on screen and cannot be seen.
+    private var wantedSize: NSSize {
         let size = hosting.fittingSize
-        panel.setContentSize(size)
-        panel.setFrameOrigin(NSPoint(x: screen.frame.midX - size.width / 2, y: screen.visibleFrame.minY + 28))
+        return NSSize(width: max(size.width, 620), height: max(size.height, 60))
+    }
+
+    /// Bottom centre of the screen the pointer is on.
+    private func position() {
+        let pointer = NSEvent.mouseLocation
+        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(pointer) }) ?? NSScreen.main ?? NSScreen.screens.first else { return }
+        let size = wantedSize
+        panel.setFrame(NSRect(x: screen.frame.midX - size.width / 2, y: screen.visibleFrame.minY + 28, width: size.width, height: size.height), display: true)
     }
 
     var isVisible: Bool { panel.isVisible }
+    var frame: NSRect { panel.frame }
+    var fitting: NSSize { hosting.fittingSize }
     var hasKeyboard: Bool { panel.isKeyWindow }
 
     func showAndFocus() {
@@ -198,7 +206,7 @@ final class PanelController {
 
     /// Keeps the bar's bottom edge in place when its height changes.
     func refit() {
-        let size = hosting.fittingSize
+        let size = wantedSize
         guard abs(size.height - panel.frame.height) > 0.5 else { return }
         let origin = panel.frame.origin
         panel.setFrame(NSRect(origin: origin, size: size), display: true)

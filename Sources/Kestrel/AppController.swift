@@ -21,6 +21,7 @@ final class AppController: NSObject, NSApplicationDelegate {
     private var session: AgentSession?
     private var sessionProfile: ProviderProfile?
     private var eventPump: Task<Void, Never>?
+    private let launchedAt = Date()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if !FileManager.default.fileExists(atPath: KestrelConfig.fileURL.path) { try? config.save() }
@@ -65,6 +66,7 @@ final class AppController: NSObject, NSApplicationDelegate {
         item.menu = menu
         statusItem = item
 
+        let cleared = PermissionRepair.clearEntriesOfEarlierBuild()
         onboarding.model.onDone = { [weak self] in self?.finishSetup() }
         onboarding.model.onChooseModel = { [weak self] in self?.showSettings() }
         // Shown on the first start, and again whenever a permission is missing (a rebuilt app
@@ -74,7 +76,26 @@ final class AppController: NSObject, NSApplicationDelegate {
         } else {
             panel.showAndFocus()
         }
-        log.write(["event": "launch", "screen": CGPreflightScreenCaptureAccess(), "control": AXIsProcessTrusted()])
+        log.write(["event": "launch", "screen": CGPreflightScreenCaptureAccess(), "control": AXIsProcessTrusted(),
+                   "adHoc": BuildIdentity.isAdHoc, "cleared": cleared.joined(separator: ",")])
+    }
+
+    /// Kestrel has no Dock icon and no window of its own, so opening it again while it runs
+    /// (Finder, Spotlight, `open`) must bring something to the front.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        log.write(["event": "reopen"])
+        if let built = try? Bundle.main.executableURL?.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+           built > launchedAt {
+            // The app was rebuilt while this copy was running: hand over to the new build.
+            onboarding.model.reopen()
+            return false
+        }
+        if !CGPreflightScreenCaptureAccess() || !AXIsProcessTrusted() {
+            showSetup()
+        } else {
+            panel.showAndFocus()
+        }
+        return false
     }
 
     @objc private func menuShow() { panel.showAndFocus() }

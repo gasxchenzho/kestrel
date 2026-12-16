@@ -34,6 +34,7 @@ if let index = CommandLine.arguments.firstIndex(of: "--snapshot"), index + 1 < C
 }
 
 MainActor.assumeIsolated {
+    OtherCopies.quit()
     let app = NSApplication.shared
     let controller = AppController()
     app.delegate = controller
