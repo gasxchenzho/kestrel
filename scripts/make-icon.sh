@@ -1,6 +1,6 @@
 #!/bin/bash
 # Makes Resources/AppIcon.icns and docs/icon.png from docs/art-icon.html (needs Google Chrome).
-#   CHROME=/path/to/chrome scripts/make-icon.sh
+#   bash scripts/make-icon.sh          (CHROME=/path/to/chrome to use another browser)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 CHROME="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
