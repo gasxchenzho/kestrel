@@ -157,6 +157,7 @@ struct SettingsView: View {
             Section("Voice and pointer") {
                 TextField("Speech language (for example zh-CN, en-US)", text: $model.config.speechLocale)
                 Toggle("Read replies aloud", isOn: $model.config.speakReplies)
+                Toggle("Show Kestrel in the Dock", isOn: Binding(get: { model.config.showInDock ?? true }, set: { model.config.showInDock = $0 }))
                 HStack {
                     Text("Pointer speed")
                     Slider(value: $model.config.mouseSpeed, in: 600...6000)

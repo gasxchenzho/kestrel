@@ -27,7 +27,8 @@ enum Snapshot {
             model.profiles = ["vLLM: qwen4-35b-a3b", "Claude (Anthropic): claude-opus-5-5"]
             model.profile = "vLLM: qwen4-35b-a3b"
             configure(model)
-            let hosting = NSHostingView(rootView: PanelView(model: model).padding(12).background(Color(white: 0.35)))
+            let hosting = NSHostingView(rootView: PanelView(model: model).shadow(color: .black.opacity(0.35), radius: 16, y: 6).padding(28)
+                .background(LinearGradient(colors: [Color(white: 0.93), Color(white: 0.80)], startPoint: .top, endPoint: .bottom)))
             let size = hosting.fittingSize
             let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: .borderless, backing: .buffered, defer: false)
             window.contentView = hosting
@@ -47,6 +48,14 @@ enum Snapshot {
         panel("panel-waiting.png") {
             $0.state = .waiting("要把这封邮件发给 Pat 吗？")
             $0.caption = "要把这封邮件发给 Pat 吗？"
+        }
+        panel("panel-said.png") {
+            $0.caption = "The March invoice is downloaded to your Downloads folder."
+            $0.speaks = true
+        }
+        panel("panel-listening.png") {
+            $0.listening = true
+            $0.heard = "open the march invoice and"
         }
         panel("panel-paused.png") {
             $0.state = .paused
@@ -92,8 +101,7 @@ enum Snapshot {
             model.dryRun = false
             model.state = .waiting("About to click “Send”. Go ahead?")
             model.caption = "About to click “Send”. Go ahead?"
-            let bar = NSHostingView(rootView: PanelView(model: model).background(RoundedRectangle(cornerRadius: 16).fill(Color(nsColor: .windowBackgroundColor)))
-                .shadow(color: .black.opacity(0.3), radius: 18, y: 6).padding(30))
+            let bar = NSHostingView(rootView: PanelView(model: model).shadow(color: .black.opacity(0.35), radius: 18, y: 6).padding(30))
             let barSize = bar.fittingSize
             bar.frame = NSRect(x: (size.width - barSize.width) / 2, y: 20, width: barSize.width, height: barSize.height)
             scene.addSubview(bar)

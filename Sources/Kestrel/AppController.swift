@@ -38,6 +38,11 @@ final class AppController: NSObject, NSApplicationDelegate {
         model.onSettings = { [weak self] in self?.showSettings() }
         model.onNewSession = { [weak self] in self?.newConversation() }
         model.onChange = { [weak self] in self?.panelChanged() }
+        model.onHide = { [weak self] in self?.panel.hide() }
+        model.onToggleSpeech = { [weak self] in self?.toggleSpeech() }
+        model.onToggleDock = { [weak self] in self?.toggleDock() }
+        applyDock()
+        NSApp.mainMenu = makeMainMenu()
 
         speech.onPartial = { [weak self] in self?.panel.model.heard = $0 }
         speech.onFinal = { [weak self] text in
@@ -56,14 +61,7 @@ final class AppController: NSObject, NSApplicationDelegate {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.image = NSImage(systemSymbolName: "bird", accessibilityDescription: "Kestrel")
             ?? NSImage(systemSymbolName: "cursorarrow.rays", accessibilityDescription: "Kestrel")
-        let menu = NSMenu()
-        menu.addItem(withTitle: "Show Kestrel  (⌃⌥Space)", action: #selector(menuShow), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "New Conversation", action: #selector(menuNew), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "Settings…", action: #selector(menuSettings), keyEquivalent: ",").target = self
-        menu.addItem(withTitle: "Permissions and Setup…", action: #selector(menuSetup), keyEquivalent: "").target = self
-        menu.addItem(.separator())
-        menu.addItem(withTitle: "Quit Kestrel", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        item.menu = menu
+        item.menu = makeStatusMenu()
         statusItem = item
 
         let cleared = PermissionRepair.clearEntriesOfEarlierBuild()
@@ -99,6 +97,73 @@ final class AppController: NSObject, NSApplicationDelegate {
     }
 
     @objc private func menuShow() { panel.showAndFocus() }
+    @objc private func menuHide() { panel.hide() }
+    @objc private func menuSpeech() { toggleSpeech() }
+    @objc private func menuDock() { toggleDock() }
+
+    private func makeStatusMenu() -> NSMenu {
+        let menu = NSMenu()
+        menu.delegate = self
+        menu.addItem(withTitle: "Show Kestrel  (⌃⌥Space)", action: #selector(menuShow), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Hide Kestrel", action: #selector(menuHide), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "New Conversation", action: #selector(menuNew), keyEquivalent: "").target = self
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Read Replies Aloud", action: #selector(menuSpeech), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Show in Dock", action: #selector(menuDock), keyEquivalent: "").target = self
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Settings…", action: #selector(menuSettings), keyEquivalent: ",").target = self
+        menu.addItem(withTitle: "Permissions and Setup…", action: #selector(menuSetup), keyEquivalent: "").target = self
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Quit Kestrel", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        return menu
+    }
+
+    /// The menu bar of a Dock app. Edit gives the text field copy and paste.
+    private func makeMainMenu() -> NSMenu {
+        let main = NSMenu()
+        let appItem = NSMenuItem()
+        let app = NSMenu(title: "Kestrel")
+        app.addItem(withTitle: "Show Kestrel", action: #selector(menuShow), keyEquivalent: "").target = self
+        app.addItem(withTitle: "Settings…", action: #selector(menuSettings), keyEquivalent: ",").target = self
+        app.addItem(withTitle: "Permissions and Setup…", action: #selector(menuSetup), keyEquivalent: "").target = self
+        app.addItem(.separator())
+        app.addItem(withTitle: "Hide Kestrel", action: #selector(menuHide), keyEquivalent: "h").target = self
+        app.addItem(withTitle: "Quit Kestrel", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appItem.submenu = app
+        main.addItem(appItem)
+        let editItem = NSMenuItem()
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
+        edit.addItem(.separator())
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editItem.submenu = edit
+        main.addItem(editItem)
+        return main
+    }
+
+    private func toggleSpeech() {
+        config.speakReplies.toggle()
+        if !config.speakReplies { speaker.stop() }
+        try? config.save()
+        applyConfigToUI()
+    }
+
+    private func toggleDock() {
+        config.showInDock = !(config.showInDock ?? true)
+        try? config.save()
+        applyDock()
+        applyConfigToUI()
+        // Leaving the Dock also takes the app out of the foreground: keep the bar in sight.
+        DispatchQueue.main.async { [weak self] in self?.panel.showAndFocus() }
+    }
+
+    private func applyDock() {
+        NSApp.setActivationPolicy((config.showInDock ?? true) ? .regular : .accessory)
+    }
     @objc private func menuNew() { newConversation() }
     @objc private func menuSettings() { showSettings() }
     @objc private func menuSetup() { showSetup() }
@@ -123,6 +188,8 @@ final class AppController: NSObject, NSApplicationDelegate {
         model.profile = config.current?.id ?? ""
         model.mode = config.mode
         model.dryRun = config.dryRun
+        model.speaks = config.speakReplies
+        model.inDock = config.showInDock ?? true
         performer.dryRun = config.dryRun
         performer.speed = config.mouseSpeed
     }
@@ -150,6 +217,7 @@ final class AppController: NSObject, NSApplicationDelegate {
             let modelChanged = newConfig.current != self.config.current
             self.config = newConfig
             self.applyConfigToUI()
+            self.applyDock()
             self.onboarding.model.profile = newConfig.current?.id ?? "none"
             if modelChanged { self.newConversation() }
         }
@@ -248,8 +316,9 @@ final class AppController: NSObject, NSApplicationDelegate {
     }
 
     private func hotKeyPressed() {
-        if panel.isVisible, panel.hasKeyboard {
-            panel.releaseKeyboard()
+        // The same keys show the bar and put it away.
+        if panel.isVisible, panel.hasKeyboard || panel.model.state == .idle {
+            panel.hide()
             return
         }
         if panel.model.state == .running, !config.dryRun {
@@ -322,5 +391,18 @@ final class AppController: NSObject, NSApplicationDelegate {
 
     private func refitSoon() {
         DispatchQueue.main.async { [weak self] in self?.panel.refit() }
+    }
+}
+
+extension AppController: NSMenuDelegate {
+    /// Ticks in the menu bar menu follow the settings, whichever place changed them.
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        for item in menu.items {
+            switch item.action {
+            case #selector(menuSpeech): item.state = config.speakReplies ? .on : .off
+            case #selector(menuDock): item.state = (config.showInDock ?? true) ? .on : .off
+            default: break
+            }
+        }
     }
 }
