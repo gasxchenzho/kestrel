@@ -145,7 +145,7 @@ public actor AgentSession {
 
     public func resume() {
         guard state == .paused else { return }
-        pendingNotes.append("The person used the mouse or keyboard themselves for a moment and has handed control back. Look at the screen before you go on.")
+        pendingNotes.append("The person used the mouse or keyboard themselves for a moment. The screen may have changed: look at it before you go on, and do not undo what they did.")
         start()
     }
 
